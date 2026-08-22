@@ -33,7 +33,7 @@
 }
 .perm-group {
   background: rgba(6,11,20,.3); border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md); overflow: hidden; margin-bottom: 1rem;
+  border-radius: var(--radius-md); overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 1rem;
 }
 .perm-group-header {
   padding: .75rem 1.25rem;
@@ -118,14 +118,15 @@
 
 /* ── Mobile ─────────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .perm-row, .perm-role-header { grid-template-columns: 1fr repeat(4, 60px); }
+  .perm-row, .perm-role-header { min-width: 500px; grid-template-columns: 1fr repeat(4, 70px); }
+  .perm-group { border-radius: var(--radius-md); }
 }
 @media (max-width: 768px) {
-  .admin-toolbar { flex-direction: column; align-items: stretch; }
-  .toolbar-left, .toolbar-right { flex-wrap: wrap; }
+  .admin-toolbar { flex-direction: column; align-items: stretch; gap: 0.75rem; }
+  .toolbar-left { flex-direction: column; align-items: stretch; width: 100%; }
+  .toolbar-left > * { width: 100% !important; max-width: 100% !important; }
+  .toolbar-right { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .hide-mobile { display: none; }
-}
-@media (max-width: 600px) {
-  .perm-row, .perm-role-header { grid-template-columns: 1fr repeat(2, 70px); }
-  .perm-toggle.hide-sm { display: none; }
+  .dept-row { flex-wrap: wrap; }
+  .dept-name { width: 100%; }
 }

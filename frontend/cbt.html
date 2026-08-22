@@ -63,11 +63,25 @@
     #screen-exam { flex-direction: column; background: var(--bg-950); }
 
     .exam-header {
-      height: var(--cbt-header-h); background: rgba(6,11,20,.9);
+      min-height: var(--cbt-header-h); height: auto; background: rgba(6,11,20,.95);
       border-bottom: 1px solid var(--border-subtle);
       backdrop-filter: blur(12px); display: flex; align-items: center;
-      gap: 1rem; padding: 0 1.25rem; flex-shrink: 0; z-index: 100;
+      gap: 0.75rem; padding: 0.5rem 1.25rem; flex-shrink: 0; z-index: 100;
+      flex-wrap: wrap;
     }
+    @media (max-width: 640px) {
+      .exam-header { padding: 0.5rem 0.75rem; gap: 0.5rem; }
+      .exam-test-name { width: 100%; order: 1; font-size: 0.88rem; }
+      .exam-timer { order: 2; font-size: 0.95rem; padding: 0.25rem 0.65rem; }
+      #screen-lobby { padding: 1rem; }
+      .lobby-info-grid { grid-template-columns: 1fr; gap: 0.5rem; }
+      .lobby-header, .lobby-body { padding: 1.25rem; }
+      #screen-result { padding: 1rem; }
+      .result-banner { padding: 1.5rem 1rem; }
+      .result-pct { font-size: 2.8rem; }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+    .katex-render { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
     .exam-test-name { font-weight: 700; font-size: .95rem; color: var(--txt-100); flex: 1; min-width: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .exam-timer {

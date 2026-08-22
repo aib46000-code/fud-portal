@@ -5,6 +5,22 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.2 — FUD Portal for Ahmaditech
+
+### Responsive Improvements
+
+- Improved responsive behavior across mobile, tablet, desktop, and split-screen layouts.
+- Improved fluid dashboard and statistics grids.
+- Improved mobile navigation and sidebar behavior.
+- Improved responsive tables and data containers.
+- Improved responsive forms and input layouts.
+- Improved modal sizing and internal scrolling.
+- Improved CBT exam layout on narrow screens.
+- Improved Email Management responsive behavior.
+- Reduced unwanted horizontal page overflow.
+- Improved support for intermediate split-screen viewport widths.
+- Preserved existing authentication, database, CBT, and Brevo email architecture.
+
 ## v1.1.1 — FUD Portal for Ahmaditech
 
 ### Maintenance Improvements
