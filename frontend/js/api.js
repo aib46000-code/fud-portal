@@ -191,6 +191,14 @@ const API = {
       xhr.send(fd);
     });
   },
+
+  // Phone Repair
+  getRepairServices:      (params={})  => API.get('/repairs/services?' + new URLSearchParams(params)),
+  createRepairService:    (data)       => API.post('/repairs/services', data),
+  bookRepair:             (data)       => API.post('/repairs/book', data),
+  getMyRepairBookings:    (params={})  => API.get('/repairs/my-bookings?' + new URLSearchParams(params)),
+  getAdminRepairBookings: (params={})  => API.get('/repairs/admin/all?' + new URLSearchParams(params)),
+  updateRepairStatus:     (id, status) => API.put(`/repairs/${id}/status`, { status }),
 };
 
 // ── Toast Notification System ─────────────────────────────────────────────────

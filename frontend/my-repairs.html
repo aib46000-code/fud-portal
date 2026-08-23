@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <meta name="theme-color" content="#667eea">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repair Bookings – FUD Portal | Ahmaditech School</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="canonical" href="https://your-domain.com/my-repairs.html">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0.25rem 0.65rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+    .status-pending {
+      background: rgba(245,158,11,.12);
+      color: var(--clr-warning, #f59e0b);
+      border: 1px solid rgba(245,158,11,.3);
+    }
+    .status-in_progress {
+      background: rgba(14,165,233,.12);
+      color: var(--clr-info, #38bdf8);
+      border: 1px solid rgba(14,165,233,.3);
+    }
+    .status-completed {
+      background: rgba(34,197,94,.12);
+      color: var(--clr-success, #22c55e);
+      border: 1px solid rgba(34,197,94,.3);
+    }
+    .status-cancelled {
+      background: rgba(239,68,68,.12);
+      color: var(--clr-danger, #ef4444);
+      border: 1px solid rgba(239,68,68,.3);
+    }
+    .pay-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .pay-pending { background: rgba(255,255,255,.08); color: var(--txt-muted, #94a3b8); }
+    .pay-paid { background: rgba(34,197,94,.15); color: var(--clr-success, #22c55e); }
+    .table-wrapper {
+      background: var(--card-bg, rgba(15,23,42,.7));
+      border: 1px solid var(--border, rgba(255,255,255,.08));
+      border-radius: var(--radius-lg, 14px);
+      overflow-x: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,.2);
+    }
+    .repair-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+    .repair-table th {
+      background: rgba(255,255,255,.03);
+      padding: 0.85rem 1rem;
+      font-weight: 700;
+      color: var(--txt-muted, #94a3b8);
+      border-bottom: 1px solid var(--border, rgba(255,255,255,.08));
+      white-space: nowrap;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .repair-table td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border, rgba(255,255,255,.05));
+      color: var(--txt-100, #f8fafc);
+      vertical-align: middle;
+    }
+    .repair-table tr:hover td {
+      background: rgba(255,255,255,.02);
+    }
+    .repair-meta-sub {
+      font-size: 0.75rem;
+      color: var(--txt-muted, #64748b);
+      margin-top: 3px;
+    }
+  </style>
+</head>
+<body>
+<div class="bg-animated"></div>
+<div class="bg-dot-grid"></div>
+<div id="toast-container"></div>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">F</div>
+      <div><div class="sidebar-title">FUD Portal</div><div class="sidebar-subtitle">Ahmaditech School</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main Menu</div>
+      <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-pie nav-item-icon"></i><span class="nav-item-text">Dashboard</span></a>
+      <a href="tests.html"     class="nav-item"><i class="fas fa-file-alt nav-item-icon"></i><span class="nav-item-text">Tests</span></a>
+      <a href="results.html"   class="nav-item student-only"><i class="fas fa-chart-bar nav-item-icon"></i><span class="nav-item-text">My Results</span></a>
+      
+      <div class="nav-section-label">Services</div>
+      <a href="repair-services.html" class="nav-item"><i class="fas fa-tools nav-item-icon"></i><span class="nav-item-text">Phone Repair</span></a>
+      <a href="my-repairs.html"      class="nav-item active"><i class="fas fa-wrench nav-item-icon"></i><span class="nav-item-text">My Repairs</span></a>
+      
+      <div class="nav-section-label admin-only">Administration</div>
+      <a href="users.html"     class="nav-item admin-only"><i class="fas fa-users nav-item-icon"></i><span class="nav-item-text">Users</span></a>
+      <a href="email.html"     class="nav-item admin-only"><i class="fas fa-envelope nav-item-icon"></i><span class="nav-item-text">Email</span></a>
+      <a href="admin.html"     class="nav-item admin-only"><i class="fas fa-user-shield nav-item-icon"></i><span class="nav-item-text">Admin Panel</span></a>
+      
+      <div class="nav-section-label">General</div>
+      <a href="notifications.html" class="nav-item"><i class="fas fa-bell nav-item-icon"></i><span class="nav-item-text">Notifications</span><span class="nav-badge hidden" id="notif-badge"></span></a>
+      <a href="media.html"     class="nav-item"><i class="fas fa-folder-open nav-item-icon"></i><span class="nav-item-text">Media</span></a>
+      <a href="profile.html"   class="nav-item"><i class="fas fa-user-cog nav-item-icon"></i><span class="nav-item-text">Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info"><div class="user-name" id="sidebar-user-name">Loading…</div><div class="user-role" id="sidebar-user-role">student</div></div>
+      </div>
+      <button class="btn btn-ghost w-full" id="btn-logout" style="margin-top:.5rem;justify-content:center;gap:.5rem;font-size:.82rem;color:var(--clr-danger)">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <button class="topbar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
+      <div class="topbar-title" id="page-heading">Repair Bookings</div>
+      <div class="topbar-actions">
+        <a href="repair-services.html" class="btn btn-primary btn-sm">
+          <i class="fas fa-plus"></i> <span class="hide-mobile">Book Repair</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="content-body">
+      <!-- FILTER & STATUS TABS -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap" id="status-tabs">
+          <button class="btn btn-sm btn-secondary active-tab" onclick="filterStatus('')" id="tab-all">All</button>
+          <button class="btn btn-sm btn-secondary" onclick="filterStatus('pending')" id="tab-pending">Pending</button>
+          <button class="btn btn-sm btn-secondary" onclick="filterStatus('in_progress')" id="tab-in_progress">In Progress</button>
+          <button class="btn btn-sm btn-secondary" onclick="filterStatus('completed')" id="tab-completed">Completed</button>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;align-items:center">
+          <input type="text" id="admin-search" class="form-input hidden admin-only" style="padding:0.45rem 0.85rem;font-size:0.82rem;width:200px" placeholder="Search customer or phone..." oninput="debounceAdminSearch()">
+          <button class="btn btn-sm btn-ghost" onclick="loadBookings()" title="Refresh">
+            <i class="fas fa-sync-alt"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- BOOKINGS TABLE -->
+      <div class="table-wrapper">
+        <table class="repair-table">
+          <thead>
+            <tr>
+              <th>Ref / Date</th>
+              <th>Service</th>
+              <th>Device / IMEI</th>
+              <th class="admin-only hidden">Customer</th>
+              <th>Status</th>
+              <th>Amount</th>
+              <th>Completed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-tbody">
+            <tr>
+              <td colspan="8" style="text-align:center;padding:3rem;color:var(--txt-muted)">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top:0.75rem">Loading bookings...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ════════════════════ STATUS UPDATE MODAL (Admin) ════════════════════ -->
+<div class="modal hidden" id="modal-status">
+  <div class="modal-card" style="max-width:440px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-tasks" style="color:var(--clr-primary);margin-right:6px"></i> Update Repair Status</div>
+      <button class="modal-close" onclick="hideModal('modal-status')">&times;</button>
+    </div>
+    <form id="form-status" onsubmit="handleStatusSubmit(event)">
+      <input type="hidden" id="status-booking-id">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:1rem">
+        <div>
+          <div style="font-size:0.78rem;color:var(--txt-muted)">Booking Reference</div>
+          <div id="status-booking-ref" style="font-weight:700;color:var(--txt-100);font-size:1rem;margin-top:2px">#0</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="select-new-status">New Status <span style="color:var(--clr-danger)">*</span></label>
+          <select class="form-input" id="select-new-status" required>
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <p style="font-size:0.8rem;color:var(--txt-muted);margin:0">
+          Marking as <strong>Completed</strong> will automatically record the current server timestamp.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="hideModal('modal-status')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-status">
+          <i class="fas fa-save"></i> Update Status
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+let currentStatusFilter = '';
+let currentSearch = '';
+let searchTimer = null;
+let allBookings = [];
+let isAdmin = false;
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
+}
+
+function formatNaira(amount) {
+  return '₦' + Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function renderStatusBadge(status) {
+  const s = String(status || 'pending').toLowerCase();
+  let icon = 'fa-clock';
+  let label = 'Pending';
+
+  if (s === 'in_progress') { icon = 'fa-spinner fa-spin'; label = 'In Progress'; }
+  else if (s === 'completed') { icon = 'fa-check-circle'; label = 'Completed'; }
+  else if (s === 'cancelled') { icon = 'fa-times-circle'; label = 'Cancelled'; }
+
+  return `<span class="status-badge status-${s}"><i class="fas ${icon}"></i> ${label}</span>`;
+}
+
+function filterStatus(st) {
+  currentStatusFilter = st;
+  document.querySelectorAll('#status-tabs button').forEach(b => b.classList.remove('active-tab', 'btn-primary'));
+  const activeBtn = document.getElementById(`tab-${st || 'all'}`);
+  if (activeBtn) activeBtn.classList.add('active-tab', 'btn-primary');
+  loadBookings();
+}
+
+function debounceAdminSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentSearch = document.getElementById('admin-search').value.trim();
+    loadBookings();
+  }, 300);
+}
+
+async function loadBookings() {
+  const tbody = document.getElementById('bookings-tbody');
+  tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:2.5rem;color:var(--txt-muted)"><i class="fas fa-spinner fa-spin fa-2x"></i></td></tr>`;
+
+  try {
+    let res;
+    if (isAdmin) {
+      res = await API.getAdminRepairBookings({ status: currentStatusFilter, search: currentSearch, limit: 100 });
+    } else {
+      res = await API.getMyRepairBookings({ status: currentStatusFilter, limit: 100 });
+    }
+
+    allBookings = res?.data?.rows || [];
+
+    if (!allBookings.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" style="text-align:center;padding:3.5rem 1rem">
+            <div style="font-size:2.5rem;margin-bottom:0.5rem">📋</div>
+            <div style="color:var(--txt-100);font-weight:700;font-size:1.05rem">No Repair Bookings Found</div>
+            <p style="color:var(--txt-muted);font-size:0.85rem;margin-top:0.25rem">
+              ${isAdmin ? 'No customer bookings matching the selected filter.' : 'You have not booked any phone repairs yet.'}
+            </p>
+            ${!isAdmin ? `<a href="repair-services.html" class="btn btn-primary btn-sm" style="margin-top:0.75rem"><i class="fas fa-tools"></i> Browse Repair Services</a>` : ''}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = allBookings.map(b => `
+      <tr>
+        <td>
+          <div style="font-weight:700;color:var(--clr-primary)">#${b.id}</div>
+          <div class="repair-meta-sub">${formatDateShort(b.createdAt)}</div>
+        </td>
+        <td>
+          <div style="font-weight:600;color:var(--txt-100)">${esc(b.service_name || 'Repair Service')}</div>
+          <div class="repair-meta-sub">${esc(b.service_category || 'General')}</div>
+        </td>
+        <td>
+          <div style="font-weight:600">${esc(b.phone_model)}</div>
+          ${b.imei ? `<div class="repair-meta-sub">IMEI: ${esc(b.imei)}</div>` : ''}
+          ${b.notes ? `<div class="repair-meta-sub" style="font-style:italic;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(b.notes)}">${esc(b.notes)}</div>` : ''}
+        </td>
+        ${isAdmin ? `
+          <td>
+            <div style="font-weight:600">${esc(b.student_name || b.user_email || 'Customer')}</div>
+            ${b.student_matric ? `<div class="repair-meta-sub">${esc(b.student_matric)}</div>` : ''}
+          </td>
+        ` : ''}
+        <td>${renderStatusBadge(b.status)}</td>
+        <td>
+          <div style="font-weight:700;color:var(--txt-100)">${formatNaira(b.amount)}</div>
+          <span class="pay-badge pay-${b.payment_status || 'pending'}">${b.payment_status || 'pending'}</span>
+        </td>
+        <td style="font-size:0.82rem;color:var(--txt-muted)">
+          ${b.completedAt ? formatDate(b.completedAt) : '—'}
+        </td>
+        <td>
+          ${isAdmin ? `
+            <button class="btn btn-sm btn-secondary" onclick="openStatusModal(${b.id}, '${b.status}')" title="Change Status">
+              <i class="fas fa-edit"></i> Status
+            </button>
+          ` : `
+            <span style="font-size:0.78rem;color:var(--txt-muted)">${b.status === 'completed' ? 'Done' : 'Processing'}</span>
+          `}
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8" style="text-align:center;padding:2rem;color:var(--clr-danger)">
+          <i class="fas fa-exclamation-triangle"></i> Failed to load bookings: ${esc(err.message)}
+        </td>
+      </tr>`;
+  }
+}
+
+function openStatusModal(bookingId, currentStatus) {
+  document.getElementById('status-booking-id').value = bookingId;
+  document.getElementById('status-booking-ref').textContent = `#${bookingId}`;
+  document.getElementById('select-new-status').value = currentStatus || 'pending';
+  showModal('modal-status');
+}
+
+async function handleStatusSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-status');
+  const bookingId = parseInt(document.getElementById('status-booking-id').value, 10);
+  const status = document.getElementById('select-new-status').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+  try {
+    await API.updateRepairStatus(bookingId, status);
+    hideModal('modal-status');
+    Toast.success(`Booking #${bookingId} updated to "${status}"`);
+    loadBookings();
+  } catch (err) {
+    Toast.error(err.message || 'Failed to update booking status');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Update Status';
+  }
+}
+
+// ── Initialise Page ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.requireAuth()) return;
+
+  const role = Auth.getRole();
+  isAdmin = role === 'admin' || role === 'superadmin';
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+  document.querySelectorAll('.student-only').forEach(el => {
+    if (!isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  if (isAdmin) {
+    const heading = document.getElementById('page-heading');
+    if (heading) heading.textContent = 'All Repair Bookings';
+  }
+
+  initSidebar();
+  renderSidebarUser();
+  updateUnreadBadge();
+  loadBookings();
+
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      Auth.clear();
+      window.location.href = 'index.html';
+    });
+  }
+});
+</script>
+</body>
+</html>

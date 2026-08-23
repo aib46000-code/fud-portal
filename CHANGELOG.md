@@ -5,6 +5,27 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.4 — FUD Portal for Ahmaditech
+
+### Added
+
+- **Phone Repair Services Module**: Independent service catalog, customer repair booking, status tracking, and technician completion workflows.
+- Database tables: `services`, `repair_bookings`, and `repair_credits` with foreign keys and performance indexes.
+- Backend routes & controller: `POST/GET /api/repairs/services`, `POST /api/repairs/book`, `GET /api/repairs/my-bookings`, `GET /api/repairs/admin/all`, `PUT /api/repairs/:id/status`.
+- Frontend pages: `repair-services.html` (service catalog & booking) and `my-repairs.html` (student booking history & admin repair management).
+- Dashboard & Sidebar Integration: Added Quick Access cards and responsive navigation for Phone Repair across all student and admin portals.
+
+### Changed
+
+- **CBT Immediate Exam Access**: CBT exam access is now immediate once an exam is published — students no longer need to wait for a scheduled start time.
+- Removed backend `starts_at` time-gate check in `startTest` controller; published + active status is now the sole access control.
+- Removed frontend lobby blocking that disabled the "Start Exam" button when `starts_at` was in the future.
+- Changed "Opens: ..." label to "Scheduled: ..." on available-tests cards (informational only, no longer blocks entry).
+- `starts_at` field preserved in database and admin UI as informational scheduling metadata.
+- Exam duration and `ends_at` deadline enforcement remain fully intact.
+
+---
+
 ## v1.1.3 — FUD Portal for Ahmaditech
 
 ### Improvements

@@ -34,6 +34,7 @@ const mediaRoutes        = require('./routes/mediaRoutes');
 const adminRoutes        = require('./routes/adminRoutes');
 const emailRoutes        = require('./routes/emailRoutes');
 const subjectRoutes      = require('./routes/subjectRoutes');
+const repairRoutes       = require('./routes/repairRoutes');
 
 // ─── Upload & Log Dirs ────────────────────────────────────────────────────────
 const LOG_DIR = process.env.LOG_DIR || path.join(process.cwd(), 'logs');
@@ -217,6 +218,7 @@ app.use('/api/media',         mediaRoutes);         // requirePasswordChange alr
 app.use('/api/admin',         adminRoutes);
 app.use('/api/email',         emailRoutes);
 app.use('/api/subjects',      subjectRoutes);
+app.use('/api/repairs',       repairRoutes);
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
 app.get('/api/health', async (_req, res) => {
@@ -244,7 +246,7 @@ app.get('/api/health', async (_req, res) => {
     status:         dbStatus === 'connected' ? 'ok' : 'degraded',
     success:        true,
     message:        'FUD Portal API is running',
-    version:        process.env.npm_package_version || '1.1.3',
+    version:        process.env.npm_package_version || '1.1.4',
     database:       dbStatus,
     email_provider: provider,
     email_status:   emailStatus,

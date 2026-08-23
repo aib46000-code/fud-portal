@@ -487,10 +487,52 @@ const SCHEMA_SQL = `
     created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at    TEXT    NOT NULL DEFAULT (datetime('now'))
   );
+  -- ── services ─────────────────────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS services (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL,
+    category    TEXT    NOT NULL,
+    price       REAL    NOT NULL DEFAULT 0,
+    description TEXT,
+    createdAt   TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- ── repair_bookings ──────────────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS repair_bookings (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId         INTEGER NOT NULL,
+    serviceId      INTEGER NOT NULL,
+    phone_model    TEXT    NOT NULL,
+    imei           TEXT,
+    status         TEXT    NOT NULL DEFAULT 'pending'
+                           CHECK(status IN ('pending', 'in_progress', 'completed', 'cancelled')),
+    notes          TEXT,
+    amount         REAL    NOT NULL DEFAULT 0,
+    payment_status TEXT    NOT NULL DEFAULT 'pending',
+    createdAt      TEXT    NOT NULL DEFAULT (datetime('now')),
+    completedAt    TEXT,
+    FOREIGN KEY (userId)    REFERENCES users(id)    ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (serviceId) REFERENCES services(id) ON DELETE CASCADE ON UPDATE CASCADE
+  );
+
+  -- ── repair_credits ───────────────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS repair_credits (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    provider     TEXT    NOT NULL,
+    credit_type  TEXT    NOT NULL,
+    balance      REAL    NOT NULL DEFAULT 0,
+    last_updated TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
 `;
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────
 const INDEXES_SQL = `
+  CREATE INDEX IF NOT EXISTS idx_repair_bookings_userId    ON repair_bookings(userId);
+  CREATE INDEX IF NOT EXISTS idx_repair_bookings_serviceId ON repair_bookings(serviceId);
+  CREATE INDEX IF NOT EXISTS idx_repair_bookings_status    ON repair_bookings(status);
+  CREATE INDEX IF NOT EXISTS idx_repair_bookings_createdAt ON repair_bookings(createdAt);
+  CREATE INDEX IF NOT EXISTS idx_services_category         ON services(category);
+
   CREATE INDEX IF NOT EXISTS idx_users_email         ON users(email);
   CREATE INDEX IF NOT EXISTS idx_users_role          ON users(role);
   CREATE INDEX IF NOT EXISTS idx_users_is_active     ON users(is_active);
@@ -753,4 +795,4 @@ process.on('exit',    close);
 process.on('SIGINT',  () => { close(); process.exit(0); });
 process.on('SIGTERM', () => { close(); process.exit(0); });
 
-module.exports = { db, run, get, all, exec, initialize, logActivity, purgeExpiredTokens };
+module.exports = { db, run, get, all, exec, initialize, runMigration, logActivity, purgeExpiredTokens };

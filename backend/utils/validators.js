@@ -229,6 +229,46 @@ const validateTest = [
     .optional({ nullable: true }),
 ];
 
+const validateCreateRepairService = [
+  body('name')
+    .trim().notEmpty().withMessage('Service name is required')
+    .isLength({ max: 255 }).withMessage('Service name must not exceed 255 characters'),
+  body('category')
+    .trim().notEmpty().withMessage('Category is required')
+    .isLength({ max: 100 }).withMessage('Category must not exceed 100 characters'),
+  body('price')
+    .notEmpty().withMessage('Price is required')
+    .isFloat({ min: 0 }).withMessage('Price must be a positive number or zero'),
+  body('description')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 2000 }).withMessage('Description must not exceed 2000 characters'),
+];
+
+const validateBookRepair = [
+  body('serviceId')
+    .notEmpty().withMessage('Service ID is required')
+    .isInt({ min: 1 }).withMessage('Service ID must be a valid positive integer'),
+  body('phone_model')
+    .trim().notEmpty().withMessage('Phone model is required')
+    .isLength({ max: 200 }).withMessage('Phone model must not exceed 200 characters'),
+  body('imei')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 50 }).withMessage('IMEI must not exceed 50 characters'),
+  body('notes')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 2000 }).withMessage('Notes must not exceed 2000 characters'),
+];
+
+const validateUpdateRepairStatus = [
+  param('id')
+    .isInt({ min: 1 }).withMessage('ID must be a positive integer')
+    .toInt(),
+  body('status')
+    .trim().notEmpty().withMessage('Status is required')
+    .isIn(['pending', 'in_progress', 'completed', 'cancelled'])
+    .withMessage('Status must be one of: pending, in_progress, completed, cancelled'),
+];
+
 module.exports = {
   // Auth
   validateLogin,
@@ -244,4 +284,8 @@ module.exports = {
   validatePagination,
   validateId,
   validateTest,
+  // Phone Repair
+  validateCreateRepairService,
+  validateBookRepair,
+  validateUpdateRepairStatus,
 };

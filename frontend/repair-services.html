@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📱</text></svg>">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <meta name="theme-color" content="#667eea">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phone Repair Services – FUD Portal | Ahmaditech School</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="canonical" href="https://your-domain.com/repair-services.html">
+  <meta name="robots" content="noindex, nofollow">
+  <style>
+    .repair-hero {
+      background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(14,165,233,.08));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg, 16px);
+      padding: 1.75rem 2rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .repair-hero-text h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--txt-100, #f1f5f9);
+      margin-bottom: 0.35rem;
+    }
+    .repair-hero-text p {
+      color: var(--txt-muted, #94a3b8);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+    .repair-filter-bar {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .repair-search-input {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+    .repair-search-input input {
+      width: 100%;
+      padding: 0.65rem 1rem 0.65rem 2.5rem;
+      background: var(--bg2, rgba(15,23,42,.6));
+      border: 1px solid var(--border, rgba(255,255,255,.1));
+      border-radius: var(--radius-md, 10px);
+      color: var(--txt-100, #fff);
+      font-size: 0.88rem;
+    }
+    .repair-search-input i {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--txt-muted, #64748b);
+      font-size: 0.85rem;
+    }
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+      gap: 1.25rem;
+    }
+    .service-card {
+      background: var(--card-bg, rgba(15,23,42,.7));
+      border: 1px solid var(--border, rgba(255,255,255,.08));
+      border-radius: var(--radius-lg, 14px);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform var(--t-fast, .2s), border-color var(--t-fast, .2s), box-shadow var(--t-fast, .2s);
+      position: relative;
+      overflow: hidden;
+    }
+    .service-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(99,102,241,.4);
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,.4);
+    }
+    .service-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .service-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.25);
+      color: var(--clr-primary, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+    .service-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--txt-100, #f8fafc);
+      margin-bottom: 0.25rem;
+    }
+    .service-category {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(14,165,233,.12);
+      color: var(--clr-info, #38bdf8);
+      border: 1px solid rgba(14,165,233,.25);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .service-desc {
+      color: var(--txt-muted, #94a3b8);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+      flex: 1;
+    }
+    .service-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border, rgba(255,255,255,.06));
+    }
+    .service-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--clr-primary, #6366f1);
+    }
+    .service-price-label {
+      font-size: 0.7rem;
+      color: var(--txt-muted, #64748b);
+      text-transform: uppercase;
+    }
+    @media(max-width: 600px) {
+      .repair-hero { padding: 1.25rem; }
+      .services-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-animated"></div>
+<div class="bg-dot-grid"></div>
+<div id="toast-container"></div>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">F</div>
+      <div><div class="sidebar-title">FUD Portal</div><div class="sidebar-subtitle">Ahmaditech School</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main Menu</div>
+      <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-pie nav-item-icon"></i><span class="nav-item-text">Dashboard</span></a>
+      <a href="tests.html"     class="nav-item"><i class="fas fa-file-alt nav-item-icon"></i><span class="nav-item-text">Tests</span></a>
+      <a href="results.html"   class="nav-item student-only"><i class="fas fa-chart-bar nav-item-icon"></i><span class="nav-item-text">My Results</span></a>
+      
+      <div class="nav-section-label">Services</div>
+      <a href="repair-services.html" class="nav-item active"><i class="fas fa-tools nav-item-icon"></i><span class="nav-item-text">Phone Repair</span></a>
+      <a href="my-repairs.html"      class="nav-item student-only"><i class="fas fa-wrench nav-item-icon"></i><span class="nav-item-text">My Repairs</span></a>
+      
+      <div class="nav-section-label admin-only">Administration</div>
+      <a href="users.html"     class="nav-item admin-only"><i class="fas fa-users nav-item-icon"></i><span class="nav-item-text">Users</span></a>
+      <a href="email.html"     class="nav-item admin-only"><i class="fas fa-envelope nav-item-icon"></i><span class="nav-item-text">Email</span></a>
+      <a href="admin.html"     class="nav-item admin-only"><i class="fas fa-user-shield nav-item-icon"></i><span class="nav-item-text">Admin Panel</span></a>
+      
+      <div class="nav-section-label">General</div>
+      <a href="notifications.html" class="nav-item"><i class="fas fa-bell nav-item-icon"></i><span class="nav-item-text">Notifications</span><span class="nav-badge hidden" id="notif-badge"></span></a>
+      <a href="media.html"     class="nav-item"><i class="fas fa-folder-open nav-item-icon"></i><span class="nav-item-text">Media</span></a>
+      <a href="profile.html"   class="nav-item"><i class="fas fa-user-cog nav-item-icon"></i><span class="nav-item-text">Profile</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user"><div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info"><div class="user-name" id="sidebar-user-name">Loading…</div><div class="user-role" id="sidebar-user-role">student</div></div>
+      </div>
+      <button class="btn btn-ghost w-full" id="btn-logout" style="margin-top:.5rem;justify-content:center;gap:.5rem;font-size:.82rem;color:var(--clr-danger)">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <button class="topbar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
+      <div class="topbar-title">Phone Repair Services</div>
+      <div class="topbar-actions">
+        <a href="my-repairs.html" class="btn btn-secondary btn-sm" id="btn-view-bookings">
+          <i class="fas fa-clipboard-list"></i> <span class="hide-mobile">My Repairs</span>
+        </a>
+        <button class="btn btn-primary btn-sm admin-only hidden" id="btn-create-service-modal" onclick="openCreateServiceModal()">
+          <i class="fas fa-plus"></i> <span class="hide-mobile">Add Service</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="content-body">
+      <!-- HERO BANNER -->
+      <div class="repair-hero">
+        <div class="repair-hero-text">
+          <h1><i class="fas fa-tools" style="color:var(--clr-primary);margin-right:8px"></i> Phone Repair Services</h1>
+          <p>Professional smartphone diagnostic, screen replacement, battery fix, and hardware repair services.</p>
+        </div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+          <a href="my-repairs.html" class="btn btn-outline-primary btn-sm">
+            <i class="fas fa-history"></i> View Booking History
+          </a>
+        </div>
+      </div>
+
+      <!-- FILTER & SEARCH BAR -->
+      <div class="repair-filter-bar">
+        <div class="repair-search-input">
+          <i class="fas fa-search"></i>
+          <input type="text" id="search-services" placeholder="Search repair services..." oninput="debounceSearch()">
+        </div>
+        <select id="filter-category" class="form-input" style="width:auto;min-width:160px" onchange="loadServices()">
+          <option value="">All Categories</option>
+          <option value="Screen">Screen Replacement</option>
+          <option value="Battery">Battery & Charging</option>
+          <option value="Hardware">Hardware & Parts</option>
+          <option value="Software">Software & Unlocking</option>
+          <option value="Diagnostics">Diagnostics & Inspection</option>
+          <option value="General">General Repair</option>
+        </select>
+      </div>
+
+      <!-- SERVICES GRID -->
+      <div class="services-grid" id="services-grid">
+        <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--txt-muted)">
+          <i class="fas fa-spinner fa-spin fa-2x"></i>
+          <p style="margin-top:0.75rem">Loading repair services...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ════════════════════ BOOKING MODAL ════════════════════ -->
+<div class="modal hidden" id="modal-book">
+  <div class="modal-card" style="max-width:500px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-mobile-alt" style="color:var(--clr-primary);margin-right:6px"></i> Book Phone Repair</div>
+      <button class="modal-close" onclick="hideModal('modal-book')">&times;</button>
+    </div>
+    <form id="form-book" onsubmit="handleBookSubmit(event)">
+      <input type="hidden" id="book-service-id">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:1rem">
+        <div style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:0.9rem">
+          <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Selected Service</div>
+          <div id="book-service-name" style="font-size:1.05rem;font-weight:700;color:var(--txt-100);margin-top:2px">Service Name</div>
+          <div id="book-service-price" style="font-size:1.15rem;font-weight:800;color:var(--clr-primary);margin-top:4px">₦0</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="book-phone-model">Phone Model <span style="color:var(--clr-danger)">*</span></label>
+          <input type="text" class="form-input" id="book-phone-model" required placeholder="e.g. Samsung Galaxy S22 / iPhone 13 Pro">
+          <div class="form-error" id="book-phone-model-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="book-imei">IMEI Number <span style="font-size:0.75rem;color:var(--txt-muted)">(Optional)</span></label>
+          <input type="text" class="form-input" id="book-imei" placeholder="15-digit IMEI number">
+          <div class="form-error" id="book-imei-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="book-notes">Problem Description / Notes <span style="font-size:0.75rem;color:var(--txt-muted)">(Optional)</span></label>
+          <textarea class="form-input" id="book-notes" rows="3" placeholder="Describe the fault or issue with your device..."></textarea>
+          <div class="form-error" id="book-notes-error"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="hideModal('modal-book')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-booking">
+          <i class="fas fa-check-circle"></i> Confirm Booking
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ════════════════════ CREATE SERVICE MODAL (Admin) ════════════════════ -->
+<div class="modal hidden" id="modal-create-service">
+  <div class="modal-card" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-plus-circle" style="color:var(--clr-primary);margin-right:6px"></i> Add Repair Service</div>
+      <button class="modal-close" onclick="hideModal('modal-create-service')">&times;</button>
+    </div>
+    <form id="form-create-service" onsubmit="handleCreateServiceSubmit(event)">
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:1rem">
+        <div class="form-group">
+          <label class="form-label" for="service-name">Service Name <span style="color:var(--clr-danger)">*</span></label>
+          <input type="text" class="form-input" id="service-name" required placeholder="e.g. iPhone Screen Replacement">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="service-category">Category <span style="color:var(--clr-danger)">*</span></label>
+          <select class="form-input" id="service-category" required>
+            <option value="Screen">Screen Replacement</option>
+            <option value="Battery">Battery & Charging</option>
+            <option value="Hardware">Hardware & Parts</option>
+            <option value="Software">Software & Unlocking</option>
+            <option value="Diagnostics">Diagnostics & Inspection</option>
+            <option value="General">General Repair</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="service-price">Price (₦) <span style="color:var(--clr-danger)">*</span></label>
+          <input type="number" class="form-input" id="service-price" required min="0" step="100" placeholder="e.g. 15000">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="service-description">Description <span style="font-size:0.75rem;color:var(--txt-muted)">(Optional)</span></label>
+          <textarea class="form-input" id="service-description" rows="3" placeholder="Details about this repair service..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="hideModal('modal-create-service')">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-service">
+          <i class="fas fa-save"></i> Save Service
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+let allServices = [];
+let searchTimer = null;
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
+}
+
+function formatNaira(amount) {
+  return '₦' + Number(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function getCategoryIcon(cat) {
+  const c = String(cat || '').toLowerCase();
+  if (c.includes('screen')) return 'fa-mobile-screen';
+  if (c.includes('battery') || c.includes('charge')) return 'fa-battery-half';
+  if (c.includes('software')) return 'fa-code';
+  if (c.includes('diagnos')) return 'fa-stethoscope';
+  if (c.includes('hardware')) return 'fa-microchip';
+  return 'fa-tools';
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadServices, 300);
+}
+
+async function loadServices() {
+  const grid = document.getElementById('services-grid');
+  const search = document.getElementById('search-services').value.trim();
+  const category = document.getElementById('filter-category').value;
+
+  try {
+    const res = await API.getRepairServices({ search, category, limit: 100 });
+    allServices = res?.data?.rows || [];
+
+    if (!allServices.length) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:3.5rem 1rem;background:var(--card-bg);border:1px dashed var(--border);border-radius:14px">
+          <div style="font-size:2.5rem;margin-bottom:0.75rem">🔧</div>
+          <h3 style="color:var(--txt-100);font-size:1.1rem;margin-bottom:0.25rem">No Repair Services Found</h3>
+          <p style="color:var(--txt-muted);font-size:0.88rem">Try changing your search keywords or filter category.</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = allServices.map(s => `
+      <div class="service-card">
+        <div>
+          <div class="service-header">
+            <div class="service-icon">
+              <i class="fas ${getCategoryIcon(s.category)}"></i>
+            </div>
+            <div>
+              <div class="service-title">${esc(s.name)}</div>
+              <span class="service-category">${esc(s.category)}</span>
+            </div>
+          </div>
+          <div class="service-desc">${esc(s.description || 'Professional phone repair service with warranty and fast turnaround.')}</div>
+        </div>
+        <div class="service-footer">
+          <div>
+            <div class="service-price-label">Service Fee</div>
+            <div class="service-price">${formatNaira(s.price)}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openBookingModal(${s.id})">
+            <i class="fas fa-calendar-check"></i> Book Now
+          </button>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--clr-danger)">
+        <i class="fas fa-exclamation-triangle fa-2x"></i>
+        <p style="margin-top:0.5rem">Failed to load repair services: ${esc(err.message)}</p>
+      </div>`;
+  }
+}
+
+function openBookingModal(serviceId) {
+  const service = allServices.find(s => s.id === serviceId);
+  if (!service) return;
+
+  document.getElementById('book-service-id').value = service.id;
+  document.getElementById('book-service-name').textContent = service.name;
+  document.getElementById('book-service-price').textContent = formatNaira(service.price);
+  document.getElementById('book-phone-model').value = '';
+  document.getElementById('book-imei').value = '';
+  document.getElementById('book-notes').value = '';
+  clearAllErrors('form-book');
+  showModal('modal-book');
+}
+
+async function handleBookSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-booking');
+  const serviceId = parseInt(document.getElementById('book-service-id').value, 10);
+  const phone_model = document.getElementById('book-phone-model').value.trim();
+  const imei = document.getElementById('book-imei').value.trim();
+  const notes = document.getElementById('book-notes').value.trim();
+
+  if (!phone_model) {
+    showFieldError('book-phone-model', 'Phone model is required');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...';
+
+  try {
+    const res = await API.bookRepair({ serviceId, phone_model, imei, notes });
+    hideModal('modal-book');
+    Toast.success('Phone repair booked successfully!');
+    setTimeout(() => {
+      window.location.href = 'my-repairs.html';
+    }, 1200);
+  } catch (err) {
+    if (err.data?.errors) {
+      handleApiErrors(err.data.errors, {
+        phone_model: 'book-phone-model',
+        imei: 'book-imei',
+        notes: 'book-notes'
+      });
+    } else {
+      Toast.error(err.message || 'Failed to submit repair booking');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-check-circle"></i> Confirm Booking';
+  }
+}
+
+function openCreateServiceModal() {
+  document.getElementById('form-create-service').reset();
+  showModal('modal-create-service');
+}
+
+async function handleCreateServiceSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit-service');
+  const name = document.getElementById('service-name').value.trim();
+  const category = document.getElementById('service-category').value;
+  const price = parseFloat(document.getElementById('service-price').value);
+  const description = document.getElementById('service-description').value.trim();
+
+  if (!name || isNaN(price)) {
+    Toast.warning('Please enter valid service name and price');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+  try {
+    await API.createRepairService({ name, category, price, description });
+    hideModal('modal-create-service');
+    Toast.success('Repair service created successfully!');
+    loadServices();
+  } catch (err) {
+    Toast.error(err.message || 'Failed to create repair service');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-save"></i> Save Service';
+  }
+}
+
+// ── Initialise Page ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.requireAuth()) return;
+
+  const role = Auth.getRole();
+  const isAdmin = role === 'admin' || role === 'superadmin';
+
+  // Toggle role-based visibility
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+  document.querySelectorAll('.student-only').forEach(el => {
+    if (!isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  if (isAdmin) {
+    const btnModal = document.getElementById('btn-create-service-modal');
+    if (btnModal) btnModal.classList.remove('hidden');
+    const btnBookings = document.getElementById('btn-view-bookings');
+    if (btnBookings) {
+      btnBookings.innerHTML = '<i class="fas fa-tasks"></i> <span class="hide-mobile">All Bookings</span>';
+      btnBookings.href = 'my-repairs.html';
+    }
+  }
+
+  initSidebar();
+  renderSidebarUser();
+  updateUnreadBadge();
+  loadServices();
+
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      Auth.clear();
+      window.location.href = 'index.html';
+    });
+  }
+});
+</script>
+</body>
+</html>
