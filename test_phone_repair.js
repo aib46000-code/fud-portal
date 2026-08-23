@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Phone Repair Services & CBT Test Suite — FUD Portal for Ahmaditech v1.1.4
+ * Phone Repair Services & CBT Test Suite — FUD Portal for Ahmaditech v1.1.5
  */
 const http = require('http');
 const assert = require('assert');
@@ -54,12 +54,12 @@ function testAssert(condition, message) {
 
 async function runTests() {
   console.log('============================================================');
-  console.log('  PHONE REPAIR & CBT TEST SUITE — v1.1.4');
+  console.log('  PHONE REPAIR & CBT TEST SUITE — v1.1.5');
   console.log('============================================================\n');
 
   // 1. Health check
   const healthRes = await req({ path: '/api/health' });
-  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy (v1.1.4)');
+  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy (v1.1.5)');
 
   // 2. Admin Login
   const adminLogin = await req({ path: '/api/auth/admin/login', method: 'POST' }, {
@@ -311,8 +311,82 @@ async function runTests() {
   testAssert((cSubmitRes.status === 200 || cSubmitRes.status === 201) && cSubmitRes.body?.success, 'Student CBT submission completed successfully (201/200)');
   testAssert(cSubmitRes.body?.data?.score === 10, 'Student CBT score calculated accurately (10/10)');
 
-  // Clean up created CBT test
-  await req({ path: `/api/tests/${cbtTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
+  // D2. Unpublished test CANNOT be started
+  const unpubTestRes = await req({
+    path: '/api/tests',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    title: 'Unpublished CBT Test',
+    subject: 'Computer Science',
+    duration_mins: 30,
+  });
+  const unpubTestId = unpubTestRes.body?.data?.id;
+  await req({
+    path: `/api/tests/${unpubTestId}/questions`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    question_text: 'Is this draft?',
+    question_type: 'mcq',
+    option_a: 'Yes', option_b: 'No', option_c: 'Maybe', option_d: 'None',
+    correct_answer: 'A',
+    marks: 10,
+  });
+  const unpubStartRes = await req({
+    path: `/api/tests/${unpubTestId}/start`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {});
+  testAssert(unpubStartRes.status === 403, 'Unpublished exam CANNOT be started by student (403)');
+  await req({ path: `/api/tests/${unpubTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
+
+  // D3. Inactive test CANNOT be started
+  const inactTestRes = await req({
+    path: '/api/tests',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    title: 'Inactive CBT Test',
+    subject: 'Computer Science',
+    duration_mins: 30,
+  });
+  const inactTestId = inactTestRes.body?.data?.id;
+  await req({
+    path: `/api/tests/${inactTestId}/questions`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    question_text: 'Is this inactive?',
+    question_type: 'mcq',
+    option_a: 'Yes', option_b: 'No', option_c: 'Maybe', option_d: 'None',
+    correct_answer: 'A',
+    marks: 10,
+  });
+  await req({ path: `/api/tests/${inactTestId}/publish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
+  await req({ path: `/api/tests/${inactTestId}/unpublish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
+  const inactStartRes = await req({
+    path: `/api/tests/${inactTestId}/start`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {});
+  testAssert(inactStartRes.status === 403, 'Inactive exam CANNOT be started by student (403)');
+  await req({ path: `/api/tests/${inactTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
+
+  // --- SECTION E: Frontend Navigation & Dashboard Visibility ---
+  console.log('\n--- SECTION E: Frontend Navigation & Dashboard Visibility ---');
+  const fs = require('fs');
+  const path = require('path');
+  const dashHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'dashboard.html'), 'utf8');
+  testAssert(dashHtml.includes('repair-services.html'), 'Dashboard contains link to repair-services.html');
+  testAssert(dashHtml.includes('my-repairs.html'), 'Dashboard contains link to my-repairs.html');
+  testAssert(dashHtml.includes('id="student-portal-grid"') && dashHtml.includes('id="admin-portal-grid"'), 'Dashboard contains both student and admin portal grids');
+
+  const repairServHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'repair-services.html'), 'utf8');
+  testAssert(repairServHtml.includes('services-grid') && repairServHtml.includes('openBookingModal'), 'repair-services.html has service grid and booking modal');
+
+  const myRepairsHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'my-repairs.html'), 'utf8');
+  testAssert(myRepairsHtml.includes('bookings-tbody') && myRepairsHtml.includes('openStatusModal'), 'my-repairs.html has repairs table and status modal');
 
   console.log('\n============================================================');
   console.log(`  PHONE REPAIR & CBT TEST SUITE: ${passed} PASSED, ${failed} FAILED`);

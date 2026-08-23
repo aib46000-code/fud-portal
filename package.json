@@ -1,7 +1,7 @@
 {
   "name": "fud-portal",
-  "version": "1.1.4",
-  "description": "FUD Portal – Ahmaditech School Management System",
+  "version": "1.1.5",
+  "description": "FUD Portal Enterprise — Ahmaditech School Management System",
   "main": "backend/server.js",
   "scripts": {
     "start": "node backend/server.js",

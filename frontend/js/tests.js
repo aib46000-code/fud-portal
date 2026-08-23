@@ -229,12 +229,12 @@ async function loadAvailableTests() {
           </div>
         </div>
         <div class="test-meta">
-          <span class="badge badge-success">Published</span>
+          <span class="badge badge-success"><i class="fas fa-bolt" style="margin-right:4px"></i>Available Now</span>
           <span class="badge badge-neutral"><i class="fas fa-clock" style="margin-right:4px"></i>${t.duration_mins}m</span>
           <span class="badge badge-neutral">${t.question_count||0} Questions</span>
           <span class="badge badge-neutral">Pass: ${t.pass_mark}%</span>
         </div>
-        ${t.starts_at ? `<div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:.6rem"><i class="fas fa-calendar" style="margin-right:4px"></i>Scheduled: ${formatDate(t.starts_at)}</div>` : ''}
+        ${t.starts_at ? `<div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:.6rem"><i class="fas fa-calendar" style="margin-right:4px"></i>Schedule: ${formatDate(t.starts_at)} <span style="color:var(--clr-success);font-weight:600">(Immediate Access Open)</span></div>` : ''}
         <div class="test-actions">
           <a href="cbt.html?testId=${t.id}" class="btn btn-primary" style="flex:1;justify-content:center">
             <i class="fas fa-play-circle"></i> Start Test

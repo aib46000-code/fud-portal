@@ -5,6 +5,22 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.5 — FUD Portal for Ahmaditech
+
+### Improved & Fixed
+
+- **Immediate CBT Exam Access Refinement**:
+  - Enhanced student available tests card badge to explicitly state "Available Now".
+  - Clarified schedule metadata display as "(Immediate Access Open)" to eliminate student ambiguity.
+  - Updated CBT lobby start button to unambiguously show "Start Exam Now" immediately upon publication.
+  - Verified backend authorization: Published + Active tests allow immediate student entry, while draft and inactive tests remain strictly blocked (403).
+- **Phone Repair Visibility & Navigation Enhancement**:
+  - Added Phone Repair and My Repairs shortcuts directly inside the student Quick Actions grid under the Profile card.
+  - Verified seamless responsive sidebar and Quick Access navigation across mobile, tablet, split-screen, and desktop layouts.
+  - Validated zero horizontal overflow and strict RBAC isolation for student vs administrator repair management.
+
+---
+
 ## v1.1.4 — FUD Portal for Ahmaditech
 
 ### Added

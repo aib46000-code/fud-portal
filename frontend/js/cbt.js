@@ -89,7 +89,12 @@ async function loadLobby() {
     if (test.ends_at && new Date(test.ends_at) < new Date()) {
       document.getElementById('btn-start').disabled = true;
       document.getElementById('btn-start-label').textContent = 'This test has ended';
+      return;
     }
+
+    // Published + Active = Immediate Access
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-start-label').textContent = 'Start Exam Now';
   } catch (err) {
     Toast.error(err.message || 'Failed to load test');
   }
