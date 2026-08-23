@@ -1,27 +1,29 @@
 # FUD Portal for Ahmaditech — Release Notes
 
-**Version:** 1.1.3
+**Version:** 1.1.4
 **Date:** August 23, 2026
 
 ## Overview
-**FUD Portal for Ahmaditech v1.1.3** transforms the dashboard into a true "Portal Home" by introducing a responsive Quick Access grid with direct, role-authorized navigation to all portal modules on mobile, desktop, and split-screen displays.
+**FUD Portal for Ahmaditech v1.1.4** changes CBT exam access from scheduled-time gating to immediate access upon publication. Once an administrator publishes an exam, students can enter it right away — the configured `starts_at` time no longer blocks entry.
 
-## Key Improvements
+## Key Changes
 
-### 1. Dashboard Portal Home / Quick Access Grid
-- Added an accessible, fluid Quick Access grid directly on both student and administrative dashboards.
-- Students receive direct, one-click access to CBT Exams, Results, Notifications, Media Library, and Profile.
-- Administrators receive direct access to all 8 operational modules: Test Management, Results Overview, User & Student Management, Email Management, Notifications, Media Library, Admin Panel, and Profile.
+### 1. Immediate CBT Exam Access
+- Students can now start any published and active exam immediately, regardless of `starts_at` value.
+- Removed the backend time-gate check that returned "Test is not yet open" when `starts_at` was in the future.
+- Removed the backend late-entry window check tied to `starts_at`.
+- Access control is now based solely on `is_published` + `is_active` status.
 
-### 2. Streamlined Mobile & Split-Screen UX
-- Users can navigate directly to primary portal services without having to toggle the sidebar drawer.
-- Built using fluid CSS Grid (`repeat(auto-fit, minmax(min(100%, 220px), 1fr))`) ensuring seamless adaptation across 320px phones, tablets, laptops, and Windows Snap split screens (600px–960px).
+### 2. Frontend Updates
+- Removed lobby blocking that disabled the "Start Exam" button when `starts_at` was in the future.
+- Added explicit `is_published` / `is_active` checks in the CBT lobby — unpublished or inactive exams show "Test Not Available".
+- Changed the "Opens: ..." label on available-tests cards to "Scheduled: ..." (informational only).
 
-### 3. Accessible Navigation
-- All portal cards use semantic HTML `<a>` links with clear icons, titles, and descriptive subtitles for screen readers and keyboard navigation.
-
-### 4. 100% Architecture Preservation
-- Zero modifications to SQLite database schema, JWT authentication, CBT exam engine, or Brevo HTTPS API email delivery architecture.
+### 3. Preserved Functionality
+- `starts_at` field remains in the database schema and admin UI as informational scheduling metadata.
+- Exam duration enforcement is fully intact — timer begins when the student clicks "Start Exam".
+- `ends_at` deadline enforcement is fully intact — tests that have passed their end date are still blocked.
+- No changes to JWT authentication, RBAC authorization, Brevo email, or database schema.
 
 ## Upgrade Instructions
 This release is 100% backward compatible. No database migrations, schema modifications, or environment variable changes are required.

@@ -276,20 +276,8 @@ exports.startTest = async (req, res, next) => {
     if (!test.is_published)   return R.error(res, 'This test is not available', 403);
     if (!test.is_active)      return R.error(res, 'This test is currently inactive', 403);
 
-    // Phase 5: Check early access and late entry windows
+    // Published exams are immediately accessible to authorized students regardless of configured starts_at
     const now = new Date();
-    if (test.starts_at) {
-       const startsAt = new Date(test.starts_at);
-       if (now < startsAt) {
-         return R.error(res, `Test is not yet open. It opens at ${startsAt.toLocaleString()}`, 403);
-       }
-       if (test.late_entry_mins > 0) {
-         const lateEntryEnd = new Date(startsAt.getTime() + test.late_entry_mins * 60000);
-         if (now > lateEntryEnd) {
-           return R.error(res, `Late entry window has closed. The test started at ${startsAt.toLocaleString()}`, 403);
-         }
-       }
-    }
     if (test.ends_at && new Date(test.ends_at) < now) {
       return R.error(res, 'This test has ended', 403);
     }

@@ -80,10 +80,11 @@ async function loadLobby() {
     CBT.studentName = test.student_name;
     CBT.matricNo = test.matric_no;
 
-    // Time window check
-    if (test.starts_at && new Date(test.starts_at) > new Date()) {
+    // Published / active check
+    if (!test.is_published || !test.is_active) {
       document.getElementById('btn-start').disabled = true;
-      document.getElementById('btn-start-label').textContent = `Opens: ${formatDate(test.starts_at)}`;
+      document.getElementById('btn-start-label').textContent = 'Test Not Available';
+      return;
     }
     if (test.ends_at && new Date(test.ends_at) < new Date()) {
       document.getElementById('btn-start').disabled = true;
