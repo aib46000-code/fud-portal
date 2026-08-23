@@ -423,7 +423,34 @@ img{max-width:100%}
 }
 .qa-item:hover{border-color:var(--p);background:rgba(99,102,241,.06);transform:translateY(-2px)}
 .qa-icon{font-size:20px}
-.qa-label{font-size:12px;font-weight:600;color:var(--txt2)}
+/* ── Portal Home / Quick Access Grid ── */
+.portal-section{margin-bottom:24px}
+.portal-section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:6px}
+.portal-section-title{font-size:14px;font-weight:700;color:var(--txt1);display:flex;align-items:center;gap:8px}
+.portal-section-title i{color:var(--p);font-size:15px}
+.portal-section-sub{font-size:12px;color:var(--txt3)}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.portal-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 18px;display:flex;align-items:center;gap:14px;text-decoration:none;
+  color:inherit;transition:all var(--trans);position:relative;overflow:hidden;
+}
+.portal-card:hover{border-color:var(--p);transform:translateY(-2px);box-shadow:var(--shadow);background:var(--card2)}
+.portal-card:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.portal-card-icon{
+  width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.portal-card-info{flex:1;min-width:0}
+.portal-card-title{
+  font-size:13.5px;font-weight:700;color:var(--txt1);margin-bottom:2px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.portal-card-desc{
+  font-size:11.5px;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.portal-card-arrow{color:var(--txt3);font-size:11px;transition:transform var(--trans),color var(--trans)}
+.portal-card:hover .portal-card-arrow{transform:translateX(3px);color:var(--p)}
 
 /* ── Upload mini list ── */
 .uploads-list{display:flex;flex-direction:column;gap:0}
@@ -650,6 +677,72 @@ img{max-width:100%}
         </div>
       </div>
 
+      <!-- PORTAL PAGES / QUICK ACCESS -->
+      <div class="portal-section">
+        <div class="portal-section-header">
+          <div class="portal-section-title"><i class="fas fa-th-large"></i> Portal Pages</div>
+          <div class="portal-section-sub">Direct access to administrative modules</div>
+        </div>
+        <div class="portal-grid" id="admin-portal-grid">
+          <a href="tests.html" class="portal-card">
+            <div class="portal-card-icon si-a"><i class="fas fa-file-alt"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Test Management <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">CBT exams & question banks</div>
+            </div>
+          </a>
+          <a href="results.html" class="portal-card">
+            <div class="portal-card-icon si-g"><i class="fas fa-chart-bar"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Results <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Scores & student performance</div>
+            </div>
+          </a>
+          <a href="users.html" class="portal-card">
+            <div class="portal-card-icon si-p"><i class="fas fa-users"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Users & Students <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Manage accounts & roles</div>
+            </div>
+          </a>
+          <a href="email.html" class="portal-card">
+            <div class="portal-card-icon si-pu"><i class="fas fa-envelope"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Email Management <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Brevo queue & broadcasts</div>
+            </div>
+          </a>
+          <a href="notifications.html" class="portal-card">
+            <div class="portal-card-icon si-y"><i class="fas fa-bell"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Notifications <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Campus alerts & broadcasts</div>
+            </div>
+          </a>
+          <a href="media.html" class="portal-card">
+            <div class="portal-card-icon si-pk"><i class="fas fa-photo-video"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Media Library <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Files & educational assets</div>
+            </div>
+          </a>
+          <a href="admin.html" class="portal-card">
+            <div class="portal-card-icon si-r"><i class="fas fa-cogs"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Admin Panel <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">System logs & permissions</div>
+            </div>
+          </a>
+          <a href="profile.html" class="portal-card">
+            <div class="portal-card-icon si-a"><i class="fas fa-user-cog"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">My Profile <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Account & security settings</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
       <!-- Row 1: Charts + Activity -->
       <div class="grid-3" style="margin-bottom:20px">
 
@@ -807,6 +900,51 @@ img{max-width:100%}
             <div class="stat-lbl">Notifications</div>
             <div class="stat-trend trend-flat" id="ss-notifs-t">Loading…</div>
           </div>
+        </div>
+      </div>
+
+      <!-- PORTAL PAGES / QUICK ACCESS -->
+      <div class="portal-section">
+        <div class="portal-section-header">
+          <div class="portal-section-title"><i class="fas fa-th-large"></i> Portal Pages</div>
+          <div class="portal-section-sub">Direct access to your student services</div>
+        </div>
+        <div class="portal-grid" id="student-portal-grid">
+          <a href="tests.html" class="portal-card">
+            <div class="portal-card-icon si-p"><i class="fas fa-play-circle"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">CBT Exams <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Available tests & exams</div>
+            </div>
+          </a>
+          <a href="results.html" class="portal-card">
+            <div class="portal-card-icon si-g"><i class="fas fa-trophy"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">My Results <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Scores & exam history</div>
+            </div>
+          </a>
+          <a href="notifications.html" class="portal-card">
+            <div class="portal-card-icon si-y"><i class="fas fa-bell"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Notifications <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Campus news & alerts</div>
+            </div>
+          </a>
+          <a href="media.html" class="portal-card">
+            <div class="portal-card-icon si-pk"><i class="fas fa-photo-video"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">Media Library <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Course files & downloads</div>
+            </div>
+          </a>
+          <a href="profile.html" class="portal-card">
+            <div class="portal-card-icon si-a"><i class="fas fa-user-cog"></i></div>
+            <div class="portal-card-info">
+              <div class="portal-card-title">My Profile <i class="fas fa-chevron-right portal-card-arrow"></i></div>
+              <div class="portal-card-desc">Account & password settings</div>
+            </div>
+          </a>
         </div>
       </div>
 

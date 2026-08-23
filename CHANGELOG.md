@@ -5,6 +5,15 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.3 — FUD Portal for Ahmaditech
+
+### Improvements
+
+- Added responsive Portal Home / Quick Access navigation to the dashboard.
+- Added direct dashboard access to authorized portal pages.
+- Improved dashboard navigation on mobile, desktop, and split-screen layouts.
+- Preserved existing authentication, authorization, database, CBT, and email architecture.
+
 ## v1.1.2 — FUD Portal for Ahmaditech
 
 ### Responsive Improvements

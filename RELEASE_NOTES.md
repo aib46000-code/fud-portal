@@ -1,34 +1,28 @@
 # FUD Portal for Ahmaditech — Release Notes
 
-**Version:** 1.1.2
-**Date:** August 22, 2026
+**Version:** 1.1.3
+**Date:** August 23, 2026
 
 ## Overview
-**FUD Portal for Ahmaditech v1.1.2** is a responsive frontend release delivering complete responsiveness across all mobile, tablet, laptop, desktop, ultra-wide, and Windows Snap split-screen displays.
+**FUD Portal for Ahmaditech v1.1.3** transforms the dashboard into a true "Portal Home" by introducing a responsive Quick Access grid with direct, role-authorized navigation to all portal modules on mobile, desktop, and split-screen displays.
 
 ## Key Improvements
 
-### 1. Universal Fluid Responsive Layouts
-- Replaced rigid pixel columns with CSS Grid `repeat(auto-fit, minmax(min(100%, ...), 1fr))` across statistics cards, widget grids, and dashboard views.
-- Implemented fluid adaptation for intermediate split-screen widths (600px, 700px, 800px, 900px, 960px).
+### 1. Dashboard Portal Home / Quick Access Grid
+- Added an accessible, fluid Quick Access grid directly on both student and administrative dashboards.
+- Students receive direct, one-click access to CBT Exams, Results, Notifications, Media Library, and Profile.
+- Administrators receive direct access to all 8 operational modules: Test Management, Results Overview, User & Student Management, Email Management, Notifications, Media Library, Admin Panel, and Profile.
 
-### 2. Navigation & Mobile Drawer System
-- Added smooth `.sidebar-backdrop` overlay and touch-friendly toggle for mobile drawer navigation.
-- Auto-closes mobile drawer on navigation link selection and outside taps.
+### 2. Streamlined Mobile & Split-Screen UX
+- Users can navigate directly to primary portal services without having to toggle the sidebar drawer.
+- Built using fluid CSS Grid (`repeat(auto-fit, minmax(min(100%, 220px), 1fr))`) ensuring seamless adaptation across 320px phones, tablets, laptops, and Windows Snap split screens (600px–960px).
 
-### 3. Data Tables & Data Grids
-- Standardized horizontal scroll wrappers (`-webkit-overflow-scrolling: touch`) across all 12 portal pages, completely eliminating horizontal page blowout.
+### 3. Accessible Navigation
+- All portal cards use semantic HTML `<a>` links with clear icons, titles, and descriptive subtitles for screen readers and keyboard navigation.
 
-### 4. Form & Modal Sizing
-- Fluid form grids that collapse to single column on mobile without column overflow.
-- Modals bounded to `width: min(95vw, 700px)` and `max-height: 90vh` with internal scrolling.
-
-### 5. CBT & Email Management Optimization
-- Responsive CBT exam header preserving persistent timer and submission controls on small screens.
-- Normalized email composer layout and preview modal.
-
-### 6. 100% Architecture Preservation
-- Zero modifications to SQLite database schema, JWT authentication, CBT scoring, or Brevo HTTPS API email delivery flows.
+### 4. 100% Architecture Preservation
+- Zero modifications to SQLite database schema, JWT authentication, CBT exam engine, or Brevo HTTPS API email delivery architecture.
 
 ## Upgrade Instructions
 This release is 100% backward compatible. No database migrations, schema modifications, or environment variable changes are required.
+
