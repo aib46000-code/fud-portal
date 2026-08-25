@@ -229,15 +229,14 @@ async function loadAvailableTests() {
           </div>
         </div>
         <div class="test-meta">
-          <span class="badge badge-success"><i class="fas fa-bolt" style="margin-right:4px"></i>Available Now</span>
+          <span class="badge badge-success"><i class="fas fa-bolt" style="margin-right:4px"></i>Available</span>
           <span class="badge badge-neutral"><i class="fas fa-clock" style="margin-right:4px"></i>${t.duration_mins}m</span>
           <span class="badge badge-neutral">${t.question_count||0} Questions</span>
           <span class="badge badge-neutral">Pass: ${t.pass_mark}%</span>
         </div>
-        ${t.starts_at ? `<div style="font-size:.78rem;color:var(--txt-muted);margin-bottom:.6rem"><i class="fas fa-calendar" style="margin-right:4px"></i>Schedule: ${formatDate(t.starts_at)} <span style="color:var(--clr-success);font-weight:600">(Immediate Access Open)</span></div>` : ''}
         <div class="test-actions">
           <a href="cbt.html?testId=${t.id}" class="btn btn-primary" style="flex:1;justify-content:center">
-            <i class="fas fa-play-circle"></i> Start Test
+            <i class="fas fa-play-circle"></i> Start Exam
           </a>
         </div>
       </div>`).join('');
@@ -404,8 +403,10 @@ window.openTestModal = async function(id = null) {
   document.getElementById('t-type').value = 'mcq';
   document.getElementById('t-semester').value = '';
   document.getElementById('t-level').value = '';
-  document.getElementById('t-starts').value = '';
-  document.getElementById('t-ends').value = '';
+  if(document.getElementById('t-max-attempts')) document.getElementById('t-max-attempts').value = '1';
+  if(document.getElementById('t-token-required')) document.getElementById('t-token-required').value = '0';
+  if(document.getElementById('t-randomize-options')) document.getElementById('t-randomize-options').value = '0';
+  if(document.getElementById('t-randomize-sections')) document.getElementById('t-randomize-sections').value = '0';
   if(document.getElementById('t-bank-subject')) document.getElementById('t-bank-subject').value = '';
   if(document.getElementById('t-limit')) document.getElementById('t-limit').value = '';
   if(document.getElementById('t-randomize')) document.getElementById('t-randomize').value = '1';
@@ -425,11 +426,13 @@ window.openTestModal = async function(id = null) {
         document.getElementById('t-level').value    = t.target_level||'';
         document.getElementById('t-dept').value     = t.target_dept||'';
         document.getElementById('t-instructions').value = t.instructions||'';
-        if (t.starts_at) document.getElementById('t-starts').value = t.starts_at.slice(0,16);
-        if (t.ends_at)   document.getElementById('t-ends').value   = t.ends_at.slice(0,16);
+        if(document.getElementById('t-max-attempts')) document.getElementById('t-max-attempts').value = t.max_attempts || 1;
+        if(document.getElementById('t-token-required')) document.getElementById('t-token-required').value = t.token_required ? '1' : '0';
+        if(document.getElementById('t-randomize-options')) document.getElementById('t-randomize-options').value = t.randomize_options ? '1' : '0';
+        if(document.getElementById('t-randomize-sections')) document.getElementById('t-randomize-sections').value = t.randomize_sections ? '1' : '0';
         if(document.getElementById('t-bank-subject')) document.getElementById('t-bank-subject').value = t.bank_subject_id || '';
         if(document.getElementById('t-limit')) document.getElementById('t-limit').value = t.display_limit || '';
-        if(document.getElementById('t-randomize')) document.getElementById('t-randomize').value = t.randomize !== undefined ? t.randomize : 1;
+        if(document.getElementById('t-randomize')) document.getElementById('t-randomize').value = t.randomize !== undefined ? t.randomize : (t.randomize_questions !== undefined ? t.randomize_questions : 1);
       }
     } catch (err) { Toast.error('Failed to load test: '+err.message); return; }
   }
@@ -443,20 +446,23 @@ window.saveTest = async function(keepOpen = false) {
   if (!title) { Toast.warning('Title is required'); return; }
 
   const data = {
-    title, subject:       document.getElementById('t-subject').value.trim()||undefined,
-    course_code:          document.getElementById('t-code').value.trim()||undefined,
-    test_type:            document.getElementById('t-type').value,
-    duration_mins: +document.getElementById('t-duration').value||60,
-    pass_mark:     +document.getElementById('t-passmark').value||50,
-    semester:             document.getElementById('t-semester').value||undefined,
-    target_level:         document.getElementById('t-level').value||undefined,
-    target_dept:          document.getElementById('t-dept').value.trim()||undefined,
-    instructions:         document.getElementById('t-instructions').value.trim()||undefined,
-    starts_at:            document.getElementById('t-starts').value||undefined,
-    ends_at:              document.getElementById('t-ends').value||undefined,
-    bank_subject_id:      document.getElementById('t-bank-subject')?.value || undefined,
-    display_limit:        +document.getElementById('t-limit')?.value || 0,
-    randomize:            +document.getElementById('t-randomize')?.value || 0,
+    title,
+    subject:            document.getElementById('t-subject').value.trim()||undefined,
+    course_code:        document.getElementById('t-code').value.trim()||undefined,
+    test_type:          document.getElementById('t-type').value,
+    duration_mins:     +document.getElementById('t-duration').value||60,
+    pass_mark:         +document.getElementById('t-passmark').value||50,
+    semester:           document.getElementById('t-semester').value||undefined,
+    target_level:       document.getElementById('t-level').value||undefined,
+    target_dept:        document.getElementById('t-dept').value.trim()||undefined,
+    instructions:       document.getElementById('t-instructions').value.trim()||undefined,
+    bank_subject_id:    document.getElementById('t-bank-subject')?.value || undefined,
+    display_limit:     +document.getElementById('t-limit')?.value || 0,
+    randomize:         +document.getElementById('t-randomize')?.value || 0,
+    max_attempts:      +document.getElementById('t-max-attempts')?.value || 1,
+    token_required:    +document.getElementById('t-token-required')?.value || 0,
+    randomize_options: +document.getElementById('t-randomize-options')?.value || 0,
+    randomize_sections:+document.getElementById('t-randomize-sections')?.value || 0,
   };
 
   btn.classList.add('btn-loading'); btn.disabled = true;

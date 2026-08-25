@@ -5,6 +5,27 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.6 — FUD Portal for Ahmaditech
+
+### Changed
+
+- **Complete Removal of Time-Based CBT Exam Scheduling**:
+  - Removed Start Date/Time, End Date/Time, Early Access (mins), and Late Entry Window (mins) fields from the Create/Edit Test form UI (`tests.html`).
+  - Removed all `starts_at`, `ends_at`, `early_access_mins`, and `late_entry_mins` references from frontend JavaScript (`tests.js`, `cbt.js`) — no schedule metadata display, no time-based button disabling, no payload submission of scheduling fields.
+  - Removed backend `ends_at` time-gate in `startTest` controller — published + active status is now the sole access control with zero time-based blocking.
+  - Student Available Tests cards display a clean "Available" badge and direct "Start Exam" action with no scheduling metadata.
+  - CBT Lobby "Start Exam Now" button activates immediately when test is published and active.
+
+### Preserved
+
+- **Duration Timer**: `duration_mins` exam countdown timer remains fully functional after student enters the exam.
+- **Database Columns**: `starts_at`, `ends_at`, `early_access_mins`, `late_entry_mins` columns retained in SQLite schema for backward compatibility — never used for access gating.
+- **Phone Repair Module**: Service catalog, booking, status tracking, and admin management unchanged.
+- **Security & Auth**: JWT, RBAC, Brevo email, MKT module routing unchanged.
+- **Anti-Cheat**: Server-side deadline calculation and session management unchanged.
+
+---
+
 ## v1.1.5 — FUD Portal for Ahmaditech
 
 ### Improved & Fixed

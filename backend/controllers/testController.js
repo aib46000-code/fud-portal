@@ -276,11 +276,8 @@ exports.startTest = async (req, res, next) => {
     if (!test.is_published)   return R.error(res, 'This test is not available', 403);
     if (!test.is_active)      return R.error(res, 'This test is currently inactive', 403);
 
-    // Published exams are immediately accessible to authorized students regardless of configured starts_at
+    // Published exams are immediately accessible to authorized students
     const now = new Date();
-    if (test.ends_at && new Date(test.ends_at) < now) {
-      return R.error(res, 'This test has ended', 403);
-    }
 
     const student = await StudentModel.findByUserId(req.user.id);
     if (!student) return R.error(res, 'Student profile not found', 404);

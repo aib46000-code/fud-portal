@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Phone Repair Services & CBT Test Suite — FUD Portal for Ahmaditech v1.1.5
+ * Phone Repair Services & CBT Test Suite — FUD Portal for Ahmaditech v1.1.6
  */
 const http = require('http');
 const assert = require('assert');
@@ -54,12 +54,12 @@ function testAssert(condition, message) {
 
 async function runTests() {
   console.log('============================================================');
-  console.log('  PHONE REPAIR & CBT TEST SUITE — v1.1.5');
+  console.log('  PHONE REPAIR & CBT TEST SUITE — v1.1.6');
   console.log('============================================================\n');
 
   // 1. Health check
   const healthRes = await req({ path: '/api/health' });
-  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy (v1.1.5)');
+  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy (v1.1.6)');
 
   // 2. Admin Login
   const adminLogin = await req({ path: '/api/auth/admin/login', method: 'POST' }, {
@@ -373,6 +373,72 @@ async function runTests() {
   testAssert(inactStartRes.status === 403, 'Inactive exam CANNOT be started by student (403)');
   await req({ path: `/api/tests/${inactTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
 
+  // D4. Test with past starts_at & past ends_at can still be started
+  const pastTestRes = await req({
+    path: '/api/tests',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    title: 'Past Dates CBT Test',
+    subject: 'Computer Science',
+    duration_mins: 20,
+    starts_at: new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString(),
+    ends_at: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
+  });
+  const pastTestId = pastTestRes.body?.data?.id;
+  await req({
+    path: `/api/tests/${pastTestId}/questions`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    question_text: 'Past date question?',
+    question_type: 'mcq',
+    option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D',
+    correct_answer: 'A',
+    marks: 10,
+  });
+  await req({ path: `/api/tests/${pastTestId}/publish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
+  const pastStartRes = await req({
+    path: `/api/tests/${pastTestId}/start`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {});
+  testAssert(pastStartRes.status === 200 && pastStartRes.body?.success, 'Published CBT with past starts_at and ends_at starts immediately (no time gating)');
+  await req({ path: `/api/tests/${pastTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
+
+  // D5. Test with early_access_mins and late_entry_mins does not block start
+  const windowTestRes = await req({
+    path: '/api/tests',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    title: 'Window CBT Test',
+    subject: 'Computer Science',
+    duration_mins: 25,
+    early_access_mins: 15,
+    late_entry_mins: 5,
+  });
+  const windowTestId = windowTestRes.body?.data?.id;
+  await req({
+    path: `/api/tests/${windowTestId}/questions`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${adminToken}` },
+  }, {
+    question_text: 'Window test question?',
+    question_type: 'mcq',
+    option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D',
+    correct_answer: 'A',
+    marks: 10,
+  });
+  await req({ path: `/api/tests/${windowTestId}/publish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
+  const windowStartRes = await req({
+    path: `/api/tests/${windowTestId}/start`,
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {});
+  testAssert(windowStartRes.status === 200 && windowStartRes.body?.success, 'Published CBT with early_access_mins and late_entry_mins starts immediately');
+  await req({ path: `/api/tests/${windowTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
+
   // --- SECTION E: Frontend Navigation & Dashboard Visibility ---
   console.log('\n--- SECTION E: Frontend Navigation & Dashboard Visibility ---');
   const fs = require('fs');
@@ -381,6 +447,9 @@ async function runTests() {
   testAssert(dashHtml.includes('repair-services.html'), 'Dashboard contains link to repair-services.html');
   testAssert(dashHtml.includes('my-repairs.html'), 'Dashboard contains link to my-repairs.html');
   testAssert(dashHtml.includes('id="student-portal-grid"') && dashHtml.includes('id="admin-portal-grid"'), 'Dashboard contains both student and admin portal grids');
+
+  const testsHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'tests.html'), 'utf8');
+  testAssert(!testsHtml.includes('id="t-starts"') && !testsHtml.includes('id="t-ends"') && !testsHtml.includes('id="t-early-access"') && !testsHtml.includes('id="t-late-entry"'), 'Create/Edit Test form in tests.html has NO starts_at, ends_at, early_access, or late_entry fields');
 
   const repairServHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'repair-services.html'), 'utf8');
   testAssert(repairServHtml.includes('services-grid') && repairServHtml.includes('openBookingModal'), 'repair-services.html has service grid and booking modal');
