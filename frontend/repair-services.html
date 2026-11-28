@@ -6,14 +6,14 @@
   <link rel="shortcut icon" href="/favicon.ico">
   <meta name="theme-color" content="#667eea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Phone Repair Services – FUD Portal | Ahmaditech School</title>
+  <title>Phone Repair + AI Troubleshooter – FUD Portal | Ahmaditech School</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="canonical" href="https://your-domain.com/repair-services.html">
   <meta name="robots" content="noindex, nofollow">
   <style>
     .repair-hero {
-      background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(14,165,233,.08));
+      background: linear-gradient(135deg, rgba(99,102,241,.14), rgba(14,165,233,.08));
       border: 1px solid var(--border);
       border-radius: var(--radius-lg, 16px);
       padding: 1.75rem 2rem;
@@ -35,6 +35,156 @@
       font-size: 0.9rem;
       margin: 0;
     }
+    .mode-tab-bar {
+      display: flex;
+      gap: 0.5rem;
+      background: var(--bg2, rgba(15,23,42,.6));
+      padding: 0.35rem;
+      border-radius: var(--radius-md, 10px);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .mode-tab-btn {
+      padding: 0.6rem 1.25rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--txt-muted, #94a3b8);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .mode-tab-btn.active {
+      background: var(--clr-primary, #6366f1);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(99,102,241,.3);
+    }
+
+    /* WIZARD STYLES */
+    .wizard-card {
+      background: var(--card-bg, rgba(15,23,42,.7));
+      border: 1px solid var(--border, rgba(255,255,255,.08));
+      border-radius: var(--radius-lg, 16px);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .wizard-step-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--txt-100, #f8fafc);
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .wizard-step-desc {
+      color: var(--txt-muted, #94a3b8);
+      font-size: 0.88rem;
+      margin-bottom: 1.5rem;
+    }
+    .problem-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+    .problem-card-item {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border, rgba(255,255,255,.08));
+      border-radius: 12px;
+      padding: 1rem 0.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      user-select: none;
+    }
+    .problem-card-item:hover {
+      background: rgba(99,102,241,.08);
+      border-color: rgba(99,102,241,.3);
+      transform: translateY(-2px);
+    }
+    .problem-card-item.selected {
+      background: rgba(99,102,241,.18);
+      border-color: var(--clr-primary, #6366f1);
+      box-shadow: 0 0 0 2px var(--clr-primary, #6366f1);
+    }
+    .problem-card-icon {
+      font-size: 1.5rem;
+      color: var(--clr-primary, #6366f1);
+    }
+    .problem-card-item.selected .problem-card-icon {
+      color: #fff;
+    }
+    .problem-card-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--txt-100, #f8fafc);
+    }
+
+    /* AI RESULTS BOX */
+    .ai-result-box {
+      background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(15,23,42,.9));
+      border: 1px solid rgba(99,102,241,.3);
+      border-radius: 14px;
+      padding: 1.75rem;
+      margin-top: 1.5rem;
+      animation: fadeIn 0.3s ease;
+    }
+    .ai-urgency-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.35rem 0.85rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .urgency-low { background: rgba(34,197,94,.15); color: #22c55e; border: 1px solid rgba(34,197,94,.3); }
+    .urgency-normal { background: rgba(14,165,233,.15); color: #38bdf8; border: 1px solid rgba(14,165,233,.3); }
+    .urgency-high { background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid rgba(245,158,11,.3); }
+    .urgency-safety_warning { background: rgba(239,68,68,.2); color: #ef4444; border: 1px solid rgba(239,68,68,.5); animation: pulse 2s infinite; }
+    
+    .ai-disclaimer {
+      font-size: 0.78rem;
+      color: var(--txt-muted, #94a3b8);
+      background: rgba(255,255,255,.04);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--clr-primary, #6366f1);
+      margin: 0.75rem 0 1.25rem 0;
+    }
+    .ai-section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--txt-100, #f8fafc);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .ai-list {
+      margin: 0 0 1.25rem 0;
+      padding-left: 1.25rem;
+      color: var(--txt-100, #e2e8f0);
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+    .ai-list li { margin-bottom: 0.35rem; }
+
+    /* CATALOG GRID */
     .repair-filter-bar {
       display: flex;
       gap: 0.75rem;
@@ -148,8 +298,17 @@
       color: var(--txt-muted, #64748b);
       text-transform: uppercase;
     }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.75; }
+    }
     @media(max-width: 600px) {
       .repair-hero { padding: 1.25rem; }
+      .wizard-card { padding: 1.25rem; }
       .services-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -199,7 +358,7 @@
   <main class="main-content">
     <header class="topbar">
       <button class="topbar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
-      <div class="topbar-title">Phone Repair Services</div>
+      <div class="topbar-title">Phone Repair & AI Troubleshooter</div>
       <div class="topbar-actions">
         <a href="my-repairs.html" class="btn btn-secondary btn-sm" id="btn-view-bookings">
           <i class="fas fa-clipboard-list"></i> <span class="hide-mobile">My Repairs</span>
@@ -214,38 +373,163 @@
       <!-- HERO BANNER -->
       <div class="repair-hero">
         <div class="repair-hero-text">
-          <h1><i class="fas fa-tools" style="color:var(--clr-primary);margin-right:8px"></i> Phone Repair Services</h1>
-          <p>Professional smartphone diagnostic, screen replacement, battery fix, and hardware repair services.</p>
+          <h1><i class="fas fa-mobile-screen-button" style="color:var(--clr-primary);margin-right:8px"></i> Phone Repair + AI Troubleshooter</h1>
+          <p>Diagnose phone issues using our intelligent assistant or choose a repair service directly from the catalog.</p>
         </div>
         <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
           <a href="my-repairs.html" class="btn btn-outline-primary btn-sm">
-            <i class="fas fa-history"></i> View Booking History
+            <i class="fas fa-history"></i> My Bookings
           </a>
         </div>
       </div>
 
-      <!-- FILTER & SEARCH BAR -->
-      <div class="repair-filter-bar">
-        <div class="repair-search-input">
-          <i class="fas fa-search"></i>
-          <input type="text" id="search-services" placeholder="Search repair services..." oninput="debounceSearch()">
-        </div>
-        <select id="filter-category" class="form-input" style="width:auto;min-width:160px" onchange="loadServices()">
-          <option value="">All Categories</option>
-          <option value="Screen">Screen Replacement</option>
-          <option value="Battery">Battery & Charging</option>
-          <option value="Hardware">Hardware & Parts</option>
-          <option value="Software">Software & Unlocking</option>
-          <option value="Diagnostics">Diagnostics & Inspection</option>
-          <option value="General">General Repair</option>
-        </select>
+      <!-- VIEW MODE SWITCHER -->
+      <div class="mode-tab-bar">
+        <button class="mode-tab-btn active" id="tab-btn-wizard" onclick="switchViewMode('wizard')">
+          <i class="fas fa-robot"></i> AI Troubleshooter & Wizard
+        </button>
+        <button class="mode-tab-btn" id="tab-btn-catalog" onclick="switchViewMode('catalog')">
+          <i class="fas fa-th-large"></i> Repair Services Catalog
+        </button>
       </div>
 
-      <!-- SERVICES GRID -->
-      <div class="services-grid" id="services-grid">
-        <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--txt-muted)">
-          <i class="fas fa-spinner fa-spin fa-2x"></i>
-          <p style="margin-top:0.75rem">Loading repair services...</p>
+      <!-- ════════════════════ VIEW 1: AI TROUBLESHOOTER WIZARD ════════════════════ -->
+      <div id="view-wizard" class="wizard-card">
+        <!-- STEP 1: Problem Selection -->
+        <div class="wizard-step-title">
+          <i class="fas fa-list-check" style="color:var(--clr-primary)"></i> Step 1: Select your phone problem
+        </div>
+        <div class="wizard-step-desc">Choose the category that best describes the symptom your phone is experiencing.</div>
+
+        <div class="problem-cards-grid" id="problem-cards-grid">
+          <div class="problem-card-item selected" data-problem="Screen" onclick="selectProblemType(this, 'Screen')">
+            <i class="fas fa-mobile-screen problem-card-icon"></i>
+            <div class="problem-card-label">Screen / Display</div>
+          </div>
+          <div class="problem-card-item" data-problem="Battery" onclick="selectProblemType(this, 'Battery')">
+            <i class="fas fa-battery-half problem-card-icon"></i>
+            <div class="problem-card-label">Battery / Drain</div>
+          </div>
+          <div class="problem-card-item" data-problem="Charging" onclick="selectProblemType(this, 'Charging')">
+            <i class="fas fa-plug problem-card-icon"></i>
+            <div class="problem-card-label">Charging / Port</div>
+          </div>
+          <div class="problem-card-item" data-problem="Power" onclick="selectProblemType(this, 'Power')">
+            <i class="fas fa-power-off problem-card-icon"></i>
+            <div class="problem-card-label">Won't Turn On</div>
+          </div>
+          <div class="problem-card-item" data-problem="Liquid" onclick="selectProblemType(this, 'Liquid')">
+            <i class="fas fa-droplet problem-card-icon"></i>
+            <div class="problem-card-label">Liquid / Water</div>
+          </div>
+          <div class="problem-card-item" data-problem="Network" onclick="selectProblemType(this, 'Network')">
+            <i class="fas fa-wifi problem-card-icon"></i>
+            <div class="problem-card-label">Network / SIM</div>
+          </div>
+          <div class="problem-card-item" data-problem="Camera" onclick="selectProblemType(this, 'Camera')">
+            <i class="fas fa-camera problem-card-icon"></i>
+            <div class="problem-card-label">Camera / Lens</div>
+          </div>
+          <div class="problem-card-item" data-problem="Speaker" onclick="selectProblemType(this, 'Speaker')">
+            <i class="fas fa-volume-high problem-card-icon"></i>
+            <div class="problem-card-label">Speaker / Mic</div>
+          </div>
+          <div class="problem-card-item" data-problem="Software" onclick="selectProblemType(this, 'Software')">
+            <i class="fas fa-code problem-card-icon"></i>
+            <div class="problem-card-label">Software / Freeze</div>
+          </div>
+          <div class="problem-card-item" data-problem="Other" onclick="selectProblemType(this, 'Other')">
+            <i class="fas fa-screwdriver-wrench problem-card-icon"></i>
+            <div class="problem-card-label">Other Issue</div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Device Details & Description -->
+        <div class="wizard-step-title" style="margin-top:2rem">
+          <i class="fas fa-pen-to-square" style="color:var(--clr-primary)"></i> Step 2: Tell us what is happening
+        </div>
+        <div class="wizard-step-desc">Provide details so the AI troubleshooter can analyze the symptoms accurately.</div>
+
+        <form id="form-troubleshoot" onsubmit="handleAiTroubleshoot(event)">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:1rem;margin-bottom:1rem">
+            <div class="form-group">
+              <label class="form-label" for="wiz-phone-model">Phone Model <span style="color:var(--clr-danger)">*</span></label>
+              <input type="text" class="form-input" id="wiz-phone-model" required placeholder="e.g. iPhone 13 Pro, Samsung Galaxy A53">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="wiz-imei">IMEI Number <span style="font-size:0.75rem;color:var(--txt-muted)">(Optional)</span></label>
+              <input type="text" class="form-input" id="wiz-imei" placeholder="15-digit IMEI number">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="wiz-incident">Recent Incident / Cause</label>
+              <select class="form-input" id="wiz-incident">
+                <option value="No known incident">No known incident (Occurred naturally)</option>
+                <option value="Dropped / Physical impact">Dropped / Physical impact</option>
+                <option value="Liquid / Water exposure">Liquid / Water exposure</option>
+                <option value="Software update / Flash">Recent software update / Flash</option>
+                <option value="Overheating / Battery issue">Overheating / Battery swelling</option>
+                <option value="Other incident">Other incident</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:1.5rem">
+            <label class="form-label" for="wiz-description">Problem Description & Symptoms <span style="color:var(--clr-danger)">*</span></label>
+            <textarea class="form-input" id="wiz-description" rows="3" required placeholder="Describe what happens (e.g. screen flickers green lines after dropping, or phone shuts off at 30% battery)..."></textarea>
+          </div>
+
+          <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+            <button type="submit" class="btn btn-primary" id="btn-ai-analyze" style="padding:0.75rem 1.5rem;font-size:0.95rem">
+              <i class="fas fa-robot"></i> 🤖 Analyze My Phone Problem
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="skipToDirectBooking()">
+              <i class="fas fa-arrow-right"></i> Skip AI & Book Service Directly
+            </button>
+          </div>
+        </form>
+
+        <!-- AI LOADING STATE -->
+        <div id="ai-loading" class="hidden" style="text-align:center;padding:3rem 1rem">
+          <i class="fas fa-circle-notch fa-spin fa-2x" style="color:var(--clr-primary)"></i>
+          <div style="font-weight:700;font-size:1.05rem;color:var(--txt-100);margin-top:0.75rem">AI is analyzing the symptoms...</div>
+          <div style="font-size:0.85rem;color:var(--txt-muted);margin-top:0.25rem">Evaluating hardware diagnostics, safety checks, and probable causes.</div>
+        </div>
+
+        <!-- AI RESULTS CARD -->
+        <div id="ai-result-container" class="hidden"></div>
+      </div>
+
+      <!-- ════════════════════ VIEW 2: SERVICE CATALOG ════════════════════ -->
+      <div id="view-catalog" class="hidden">
+        <!-- FILTER & SEARCH BAR -->
+        <div class="repair-filter-bar">
+          <div class="repair-search-input">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-services" placeholder="Search repair services..." oninput="debounceSearch()">
+          </div>
+          <select id="filter-category" class="form-input" style="width:auto;min-width:160px" onchange="loadServices()">
+            <option value="">All Categories</option>
+            <option value="Diagnostics">Diagnostics & Inspection</option>
+            <option value="Screen">Screen Replacement</option>
+            <option value="Battery">Battery & Charging</option>
+            <option value="Charging">Charging Port</option>
+            <option value="Power">Power & Motherboard</option>
+            <option value="Camera">Camera & Lens</option>
+            <option value="Speaker/Microphone">Speaker & Microphone</option>
+            <option value="Network/SIM">Network & SIM</option>
+            <option value="Software">Software & System</option>
+            <option value="General">General Repair</option>
+          </select>
+        </div>
+
+        <!-- SERVICES GRID -->
+        <div class="services-grid" id="services-grid">
+          <div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--txt-muted)">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p style="margin-top:0.75rem">Loading repair services...</p>
+          </div>
         </div>
       </div>
     </div>
@@ -254,7 +538,7 @@
 
 <!-- ════════════════════ BOOKING MODAL ════════════════════ -->
 <div class="modal hidden" id="modal-book">
-  <div class="modal-card" style="max-width:500px">
+  <div class="modal-card" style="max-width:520px">
     <div class="modal-header">
       <div class="modal-title"><i class="fas fa-mobile-alt" style="color:var(--clr-primary);margin-right:6px"></i> Book Phone Repair</div>
       <button class="modal-close" onclick="hideModal('modal-book')">&times;</button>
@@ -266,6 +550,11 @@
           <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Selected Service</div>
           <div id="book-service-name" style="font-size:1.05rem;font-weight:700;color:var(--txt-100);margin-top:2px">Service Name</div>
           <div id="book-service-price" style="font-size:1.15rem;font-weight:800;color:var(--clr-primary);margin-top:4px">₦0</div>
+        </div>
+
+        <!-- AI Attached Indicator -->
+        <div id="book-ai-attached-badge" class="hidden" style="background:rgba(14,165,233,.12);border:1px solid rgba(14,165,233,.3);border-radius:8px;padding:0.6rem 0.85rem;font-size:0.82rem;color:var(--clr-info);display:flex;align-items:center;gap:0.5rem">
+          <i class="fas fa-robot"></i> <strong>AI Troubleshooting Assessment Attached</strong>
         </div>
 
         <div class="form-group">
@@ -313,11 +602,15 @@
         <div class="form-group">
           <label class="form-label" for="service-category">Category <span style="color:var(--clr-danger)">*</span></label>
           <select class="form-input" id="service-category" required>
+            <option value="Diagnostics">Diagnostics & Inspection</option>
             <option value="Screen">Screen Replacement</option>
             <option value="Battery">Battery & Charging</option>
-            <option value="Hardware">Hardware & Parts</option>
-            <option value="Software">Software & Unlocking</option>
-            <option value="Diagnostics">Diagnostics & Inspection</option>
+            <option value="Charging">Charging Port</option>
+            <option value="Power">Power & Motherboard</option>
+            <option value="Camera">Camera & Lens</option>
+            <option value="Speaker/Microphone">Speaker & Microphone</option>
+            <option value="Network/SIM">Network & SIM</option>
+            <option value="Software">Software & System</option>
             <option value="General">General Repair</option>
           </select>
         </div>
@@ -346,6 +639,8 @@
 <script>
 let allServices = [];
 let searchTimer = null;
+let selectedProblemType = 'Screen';
+let currentAiAssessment = null;
 
 function esc(str) {
   if (!str) return '';
@@ -359,11 +654,32 @@ function formatNaira(amount) {
 function getCategoryIcon(cat) {
   const c = String(cat || '').toLowerCase();
   if (c.includes('screen')) return 'fa-mobile-screen';
-  if (c.includes('battery') || c.includes('charge')) return 'fa-battery-half';
+  if (c.includes('battery')) return 'fa-battery-half';
+  if (c.includes('charge')) return 'fa-plug';
+  if (c.includes('power')) return 'fa-power-off';
   if (c.includes('software')) return 'fa-code';
+  if (c.includes('camera')) return 'fa-camera';
+  if (c.includes('speaker') || c.includes('mic')) return 'fa-volume-high';
+  if (c.includes('network') || c.includes('sim')) return 'fa-wifi';
   if (c.includes('diagnos')) return 'fa-stethoscope';
-  if (c.includes('hardware')) return 'fa-microchip';
   return 'fa-tools';
+}
+
+function switchViewMode(mode) {
+  const isWiz = mode === 'wizard';
+  document.getElementById('view-wizard').classList.toggle('hidden', !isWiz);
+  document.getElementById('view-catalog').classList.toggle('hidden', isWiz);
+  document.getElementById('tab-btn-wizard').classList.toggle('active', isWiz);
+  document.getElementById('tab-btn-catalog').classList.toggle('active', !isWiz);
+  if (!isWiz && !allServices.length) {
+    loadServices();
+  }
+}
+
+function selectProblemType(el, type) {
+  document.querySelectorAll('.problem-card-item').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedProblemType = type;
 }
 
 function debounceSearch() {
@@ -424,16 +740,173 @@ async function loadServices() {
   }
 }
 
-function openBookingModal(serviceId) {
+// ── AI Troubleshooter Form Handler ──────────────────────────────────────────
+async function handleAiTroubleshoot(e) {
+  e.preventDefault();
+  const phone_model = document.getElementById('wiz-phone-model').value.trim();
+  const imei = document.getElementById('wiz-imei').value.trim();
+  const description = document.getElementById('wiz-description').value.trim();
+  const incident = document.getElementById('wiz-incident').value;
+
+  if (!phone_model || !description) {
+    Toast.warning('Please enter phone model and problem description');
+    return;
+  }
+
+  const btn = document.getElementById('btn-ai-analyze');
+  const loadingEl = document.getElementById('ai-loading');
+  const resultContainer = document.getElementById('ai-result-container');
+
+  btn.disabled = true;
+  loadingEl.classList.remove('hidden');
+  resultContainer.classList.add('hidden');
+
+  try {
+    const res = await API.aiTroubleshootRepair({
+      problem_type: selectedProblemType,
+      phone_model,
+      imei,
+      description,
+      incident,
+    });
+
+    const assessment = res?.data?.assessment;
+    if (!assessment) throw new Error('Invalid assessment response');
+
+    currentAiAssessment = {
+      ...assessment,
+      problem_type: selectedProblemType,
+      phone_model,
+      imei,
+      description,
+      incident,
+    };
+
+    renderAiAssessment(assessment);
+  } catch (err) {
+    Toast.error(err.message || 'Failed to complete AI troubleshooting');
+  } finally {
+    btn.disabled = false;
+    loadingEl.classList.add('hidden');
+  }
+}
+
+function renderAiAssessment(a) {
+  const container = document.getElementById('ai-result-container');
+  const urgencyClass = `urgency-${a.urgency || 'normal'}`;
+  const urgencyLabel = (a.urgency || 'Normal').replace('_', ' ');
+
+  let icon = 'fa-info-circle';
+  if (a.urgency === 'safety_warning') icon = 'fa-triangle-exclamation';
+  else if (a.urgency === 'high') icon = 'fa-fire';
+  else if (a.urgency === 'low') icon = 'fa-circle-check';
+
+  container.innerHTML = `
+    <div class="ai-result-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem">
+        <div style="font-size:1.15rem;font-weight:800;color:var(--txt-100);display:flex;align-items:center;gap:8px">
+          <i class="fas fa-robot" style="color:var(--clr-primary)"></i> AI Preliminary Troubleshooting Assessment
+        </div>
+        <span class="ai-urgency-badge ${urgencyClass}">
+          <i class="fas ${icon}"></i> Urgency: ${esc(urgencyLabel)}
+        </span>
+      </div>
+
+      <div class="ai-disclaimer">
+        <i class="fas fa-shield-alt"></i> <strong>Preliminary Assessment:</strong> This report is generated based on reported symptoms and is <em>not</em> a final hardware diagnosis. All repairs and internal diagnoses must be confirmed by a qualified technician.
+      </div>
+
+      <div style="margin-bottom:1.25rem">
+        <div class="ai-section-title"><i class="fas fa-clipboard-check" style="color:var(--clr-info)"></i> Summary of Findings</div>
+        <p style="color:var(--txt-100);font-size:0.9rem;margin:0;line-height:1.6">${esc(a.summary)}</p>
+      </div>
+
+      <div>
+        <div class="ai-section-title"><i class="fas fa-magnifying-glass" style="color:var(--clr-warning)"></i> Possible Causes</div>
+        <ul class="ai-list">
+          ${(a.possible_causes || []).map(c => `<li>${esc(c)}</li>`).join('')}
+        </ul>
+      </div>
+
+      <div>
+        <div class="ai-section-title"><i class="fas fa-hand-holding-medical" style="color:var(--clr-success)"></i> Safe Checks You Can Perform</div>
+        <ul class="ai-list">
+          ${(a.safe_checks || []).map(s => `<li>${esc(s)}</li>`).join('')}
+        </ul>
+      </div>
+
+      <div style="background:rgba(255,255,255,.04);border-radius:10px;padding:1rem;margin-bottom:1.5rem">
+        <div class="ai-section-title"><i class="fas fa-wrench" style="color:var(--clr-primary)"></i> Recommended Next Step</div>
+        <div style="color:var(--txt-100);font-size:0.9rem;font-weight:600">${esc(a.recommended_action)}</div>
+      </div>
+
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary" onclick="proceedToBookingWithAi()" style="padding:0.75rem 1.5rem">
+          <i class="fas fa-calendar-check"></i> Book Repair With This Assessment
+        </button>
+        <button class="btn btn-secondary" onclick="switchViewMode('catalog')">
+          <i class="fas fa-th-list"></i> Browse Catalog Services
+        </button>
+      </div>
+    </div>
+  `;
+
+  container.classList.remove('hidden');
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function proceedToBookingWithAi() {
+  if (!currentAiAssessment) return;
+
+  // Find most matching service from catalog or fallback to first/General Diagnosis
+  let targetService = allServices.find(s => {
+    const cat = (s.category || '').toLowerCase();
+    const prob = (currentAiAssessment.problem_type || '').toLowerCase();
+    return cat.includes(prob) || prob.includes(cat);
+  });
+
+  if (!targetService && allServices.length) {
+    targetService = allServices.find(s => s.name.toLowerCase().includes('diagnos')) || allServices[0];
+  }
+
+  if (targetService) {
+    openBookingModal(targetService.id, true);
+  } else {
+    // If services haven't loaded, load and retry
+    API.getRepairServices({ limit: 100 }).then(res => {
+      allServices = res?.data?.rows || [];
+      const s = allServices.find(x => x.name.toLowerCase().includes('diagnos')) || allServices[0];
+      if (s) openBookingModal(s.id, true);
+    });
+  }
+}
+
+function skipToDirectBooking() {
+  switchViewMode('catalog');
+}
+
+function openBookingModal(serviceId, withAi = false) {
   const service = allServices.find(s => s.id === serviceId);
   if (!service) return;
 
   document.getElementById('book-service-id').value = service.id;
   document.getElementById('book-service-name').textContent = service.name;
   document.getElementById('book-service-price').textContent = formatNaira(service.price);
-  document.getElementById('book-phone-model').value = '';
-  document.getElementById('book-imei').value = '';
-  document.getElementById('book-notes').value = '';
+
+  const badgeAi = document.getElementById('book-ai-attached-badge');
+
+  if (withAi && currentAiAssessment) {
+    document.getElementById('book-phone-model').value = currentAiAssessment.phone_model || '';
+    document.getElementById('book-imei').value = currentAiAssessment.imei || '';
+    document.getElementById('book-notes').value = currentAiAssessment.description || '';
+    if (badgeAi) badgeAi.classList.remove('hidden');
+  } else {
+    document.getElementById('book-phone-model').value = '';
+    document.getElementById('book-imei').value = '';
+    document.getElementById('book-notes').value = '';
+    if (badgeAi) badgeAi.classList.add('hidden');
+  }
+
   clearAllErrors('form-book');
   showModal('modal-book');
 }
@@ -451,11 +924,28 @@ async function handleBookSubmit(e) {
     return;
   }
 
+  const payload = {
+    serviceId,
+    phone_model,
+    imei: imei || undefined,
+    notes: notes || undefined,
+  };
+
+  // Attach AI assessment data if available
+  if (currentAiAssessment) {
+    payload.problem_type = currentAiAssessment.problem_type;
+    payload.incident = currentAiAssessment.incident;
+    payload.ai_assessment = currentAiAssessment.summary;
+    payload.ai_possible_causes = currentAiAssessment.possible_causes;
+    payload.ai_recommended_action = currentAiAssessment.recommended_action;
+    payload.ai_urgency = currentAiAssessment.urgency;
+  }
+
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...';
 
   try {
-    const res = await API.bookRepair({ serviceId, phone_model, imei, notes });
+    await API.bookRepair(payload);
     hideModal('modal-book');
     Toast.success('Phone repair booked successfully!');
     setTimeout(() => {

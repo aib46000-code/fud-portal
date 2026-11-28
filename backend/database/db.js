@@ -27,32 +27,33 @@ const dbDir = path.dirname(DB_PATH);
 let db;
 
 // ─── Pre-Open Diagnostics ─────────────────────────────────────────────────────
-console.log(`[Diagnostics] DB_PATH: ${DB_PATH}`);
-console.log(`[Diagnostics] DB_DIR: ${dbDir}`);
+const DB_DEBUG = process.env.DB_DEBUG === 'true';
+if (DB_DEBUG) console.log(`[Diagnostics] DB_PATH: ${DB_PATH}`);
+if (DB_DEBUG) console.log(`[Diagnostics] DB_DIR: ${dbDir}`);
 
 try {
-  console.log(`[Diagnostics] Running as UID: ${process.getuid()}, GID: ${process.getgid()}`);
+  if (DB_DEBUG) console.log(`[Diagnostics] Running as UID: ${process.getuid()}, GID: ${process.getgid()}`);
 } catch (_) {
-  console.log(`[Diagnostics] UID/GID not available (Windows)`);
+  if (DB_DEBUG) console.log(`[Diagnostics] UID/GID not available (Windows)`);
 }
 
 try {
   const dirExists = fs.existsSync(dbDir);
-  console.log(`[Diagnostics] DB_DIR exists: ${dirExists}`);
+  if (DB_DEBUG) console.log(`[Diagnostics] DB_DIR exists: ${dirExists}`);
 
   if (dirExists) {
     const stat = fs.statSync(dbDir);
-    console.log(`[Diagnostics] DB_DIR stat: uid=${stat.uid}, gid=${stat.gid}, mode=${stat.mode.toString(8)}`);
+    if (DB_DEBUG) console.log(`[Diagnostics] DB_DIR stat: uid=${stat.uid}, gid=${stat.gid}, mode=${stat.mode.toString(8)}`);
 
     const contents = fs.readdirSync(dbDir);
-    console.log(`[Diagnostics] DB_DIR contents: [${contents.join(', ')}]`);
+    if (DB_DEBUG) console.log(`[Diagnostics] DB_DIR contents: [${contents.join(', ')}]`);
 
     // Write test
     const testFile = path.join(dbDir, '.db_write_test');
     try {
       fs.writeFileSync(testFile, 'test');
       fs.unlinkSync(testFile);
-      console.log(`[Diagnostics] DB_DIR writable: true (write test passed)`);
+      if (DB_DEBUG) console.log(`[Diagnostics] DB_DIR writable: true (write test passed)`);
     } catch (wErr) {
       console.error(`[Diagnostics] DB_DIR writable: false (${wErr.code || wErr.message})`);
     }
@@ -65,7 +66,7 @@ try {
 const dbOpenPromise = new Promise((resolve, reject) => {
   try {
     if (!fs.existsSync(dbDir)) {
-      console.log(`[Diagnostics] DB Directory not found. Creating: ${dbDir}`);
+      if (DB_DEBUG) console.log(`[Diagnostics] DB Directory not found. Creating: ${dbDir}`);
       fs.mkdirSync(dbDir, { recursive: true });
     }
   } catch (err) {
@@ -74,7 +75,7 @@ const dbOpenPromise = new Promise((resolve, reject) => {
     return;
   }
 
-  console.log(`[Diagnostics] Opening SQLite database connection...`);
+  if (DB_DEBUG) console.log(`[Diagnostics] Opening SQLite database connection...`);
   db = new sqlite3.Database(DB_PATH, (err) => {
     if (err) {
       console.error('[Diagnostics] FATAL DB OPEN ERROR:', err.stack || err.message);
@@ -83,7 +84,7 @@ const dbOpenPromise = new Promise((resolve, reject) => {
       return;
     } 
     
-    console.log(`[Diagnostics] Database successfully opened at: ${DB_PATH}`);
+    if (DB_DEBUG) console.log(`[Diagnostics] Database successfully opened at: ${DB_PATH}`);
     logger.info(`[DB] Connected to SQLite at: ${DB_PATH}`);
     resolve(db);
   });
@@ -105,25 +106,25 @@ const exec  = (sql) => new Promise((res, rej) =>
 
 // ─── PRAGMA Setup ──────────────────────────────────────────────────────────────
 async function applyPragmas() {
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA journal_mode = WAL');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA journal_mode = WAL');
   await run('PRAGMA journal_mode    = WAL');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA foreign_keys = ON');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA foreign_keys = ON');
   await run('PRAGMA foreign_keys   = ON');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA busy_timeout = 5000');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA busy_timeout = 5000');
   await run('PRAGMA busy_timeout   = 5000');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA synchronous = NORMAL');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA synchronous = NORMAL');
   await run('PRAGMA synchronous    = NORMAL');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA cache_size = -64000');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA cache_size = -64000');
   await run('PRAGMA cache_size     = -64000');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA temp_store = MEMORY');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA temp_store = MEMORY');
   await run('PRAGMA temp_store     = MEMORY');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA mmap_size = 268435456');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA mmap_size = 268435456');
   await run('PRAGMA mmap_size      = 268435456');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA wal_autocheckpoint = 1000');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA wal_autocheckpoint = 1000');
   await run('PRAGMA wal_autocheckpoint = 1000');
-  console.log('[Diagnostics] applyPragmas: Setting PRAGMA optimize');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: Setting PRAGMA optimize');
   await run('PRAGMA optimize');
-  console.log('[Diagnostics] applyPragmas: All pragmas applied successfully');
+  if (DB_DEBUG) console.log('[Diagnostics] applyPragmas: All pragmas applied successfully');
 }
 
 // ─── Schema ────────────────────────────────────────────────────────────────────
@@ -499,18 +500,24 @@ const SCHEMA_SQL = `
 
   -- ── repair_bookings ──────────────────────────────────────────────────────────
   CREATE TABLE IF NOT EXISTS repair_bookings (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    userId         INTEGER NOT NULL,
-    serviceId      INTEGER NOT NULL,
-    phone_model    TEXT    NOT NULL,
-    imei           TEXT,
-    status         TEXT    NOT NULL DEFAULT 'pending'
-                           CHECK(status IN ('pending', 'in_progress', 'completed', 'cancelled')),
-    notes          TEXT,
-    amount         REAL    NOT NULL DEFAULT 0,
-    payment_status TEXT    NOT NULL DEFAULT 'pending',
-    createdAt      TEXT    NOT NULL DEFAULT (datetime('now')),
-    completedAt    TEXT,
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId                INTEGER NOT NULL,
+    serviceId             INTEGER NOT NULL,
+    phone_model           TEXT    NOT NULL,
+    imei                  TEXT,
+    problem_type          TEXT,
+    incident              TEXT,
+    ai_assessment         TEXT,
+    ai_possible_causes    TEXT,
+    ai_recommended_action TEXT,
+    ai_urgency            TEXT,
+    status                TEXT    NOT NULL DEFAULT 'pending'
+                                  CHECK(status IN ('pending', 'in_progress', 'completed', 'cancelled')),
+    notes                 TEXT,
+    amount                REAL    NOT NULL DEFAULT 0,
+    payment_status        TEXT    NOT NULL DEFAULT 'pending',
+    createdAt             TEXT    NOT NULL DEFAULT (datetime('now')),
+    completedAt           TEXT,
     FOREIGN KEY (userId)    REFERENCES users(id)    ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (serviceId) REFERENCES services(id) ON DELETE CASCADE ON UPDATE CASCADE
   );
@@ -523,6 +530,53 @@ const SCHEMA_SQL = `
     balance      REAL    NOT NULL DEFAULT 0,
     last_updated TEXT    NOT NULL DEFAULT (datetime('now'))
   );
+
+  -- ── email_messages ───────────────────────────────────────────────────────────
+  CREATE TABLE IF NOT EXISTS email_messages (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL,
+    thread_id       TEXT,
+    message_id      TEXT,
+    from_address    TEXT NOT NULL,
+    from_name       TEXT NOT NULL DEFAULT '',
+    to_address      TEXT NOT NULL,
+    cc              TEXT,
+    bcc             TEXT,
+    subject         TEXT NOT NULL DEFAULT '',
+    html_body       TEXT NOT NULL DEFAULT '',
+    text_body       TEXT NOT NULL DEFAULT '',
+    folder          TEXT NOT NULL DEFAULT 'inbox'
+                    CHECK(folder IN ('inbox', 'sent', 'drafts', 'trash', 'archive', 'scheduled', 'all')),
+    status          TEXT NOT NULL DEFAULT 'received'
+                    CHECK(status IN ('draft', 'queued', 'sending', 'sent', 'delivered', 'failed', 'received')),
+    is_read         INTEGER NOT NULL DEFAULT 0,
+    is_starred      INTEGER NOT NULL DEFAULT 0,
+    is_archived     INTEGER NOT NULL DEFAULT 0,
+    is_deleted      INTEGER NOT NULL DEFAULT 0,
+    has_attachments INTEGER NOT NULL DEFAULT 0,
+    attachments     TEXT DEFAULT '[]',
+    reply_to_id     INTEGER,
+    scheduled_at    TEXT,
+    sent_at         TEXT,
+    received_at     TEXT,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id)     REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (reply_to_id) REFERENCES email_messages(id) ON DELETE SET NULL
+  );
+
+  -- ── email_attachments (private, authenticated downloads only) ───────────────
+  CREATE TABLE IF NOT EXISTS email_attachments (
+    id           TEXT    PRIMARY KEY,
+    user_id      INTEGER NOT NULL,
+    filename     TEXT    NOT NULL,
+    originalname TEXT    NOT NULL,
+    mimetype     TEXT,
+    size         INTEGER NOT NULL DEFAULT 0,
+    rel_path     TEXT    NOT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
 `;
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────
@@ -532,6 +586,16 @@ const INDEXES_SQL = `
   CREATE INDEX IF NOT EXISTS idx_repair_bookings_status    ON repair_bookings(status);
   CREATE INDEX IF NOT EXISTS idx_repair_bookings_createdAt ON repair_bookings(createdAt);
   CREATE INDEX IF NOT EXISTS idx_services_category         ON services(category);
+
+  CREATE INDEX IF NOT EXISTS idx_email_msg_user_id     ON email_messages(user_id);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_folder      ON email_messages(user_id, folder);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_thread_id   ON email_messages(thread_id);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_is_read     ON email_messages(user_id, is_read);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_is_starred  ON email_messages(user_id, is_starred);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_is_deleted  ON email_messages(user_id, is_deleted);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_created_at  ON email_messages(created_at);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_to_addr     ON email_messages(to_address);
+  CREATE INDEX IF NOT EXISTS idx_email_msg_from_addr   ON email_messages(from_address);
 
   CREATE INDEX IF NOT EXISTS idx_users_email         ON users(email);
   CREATE INDEX IF NOT EXISTS idx_users_role          ON users(role);
@@ -659,6 +723,17 @@ const COLUMN_MIGRATIONS = [
 
   // Test tokens: Phase 5 tracking
   { table: 'test_tokens', column: 'created_by', sql: `ALTER TABLE test_tokens ADD COLUMN created_by INTEGER REFERENCES users(id) ON DELETE SET NULL` },
+
+  // Repair bookings: AI Troubleshooter & Problem Context
+  { table: 'repair_bookings', column: 'problem_type',          sql: `ALTER TABLE repair_bookings ADD COLUMN problem_type TEXT` },
+  { table: 'repair_bookings', column: 'incident',              sql: `ALTER TABLE repair_bookings ADD COLUMN incident TEXT` },
+  { table: 'repair_bookings', column: 'ai_assessment',          sql: `ALTER TABLE repair_bookings ADD COLUMN ai_assessment TEXT` },
+  { table: 'repair_bookings', column: 'ai_possible_causes',     sql: `ALTER TABLE repair_bookings ADD COLUMN ai_possible_causes TEXT` },
+  { table: 'repair_bookings', column: 'ai_recommended_action', sql: `ALTER TABLE repair_bookings ADD COLUMN ai_recommended_action TEXT` },
+  { table: 'repair_bookings', column: 'ai_urgency',            sql: `ALTER TABLE repair_bookings ADD COLUMN ai_urgency TEXT` },
+
+  // Email messages: dedicated original_folder column (v1.1.8) — replaces misuse of scheduled_at for trash restore
+  { table: 'email_messages', column: 'original_folder', sql: `ALTER TABLE email_messages ADD COLUMN original_folder TEXT` },
 ];
 
 async function runColumnMigrations() {
@@ -733,26 +808,64 @@ async function seedDefaultAdmin() {
   logger.info(`[DB] Default superadmin seeded – email: ${adminEmail}`);
 }
 
+// ─── Seed Default Repair Services (Idempotent) ──────────────────────────────
+async function seedDefaultRepairServices() {
+  try {
+    const defaultServices = [
+      { name: 'General Phone Diagnosis', category: 'Diagnostics', price: 3000, description: 'Comprehensive hardware and software diagnostic inspection to identify faults, component health, and required repairs.' },
+      { name: 'Screen Replacement', category: 'Screen', price: 15000, description: 'OEM and high-grade display assembly replacement for cracked, unresponsive, black, flickering, or line-damaged screens.' },
+      { name: 'Battery Diagnosis / Replacement', category: 'Battery', price: 8000, description: 'Battery health testing, degradation diagnosis, and safe genuine cell replacement for fast-draining or failing batteries.' },
+      { name: 'Charging Port Diagnosis / Repair', category: 'Charging', price: 6000, description: 'Diagnostic test and precision micro-soldering/replacement for loose, damaged, or slow Type-C, Lightning, or Micro-USB ports.' },
+      { name: 'Phone Not Turning On Diagnosis', category: 'Power', price: 4000, description: 'Deep motherboard circuit diagnosis, short-circuit detection, and power IC testing for completely unresponsive devices.' },
+      { name: 'Camera Problem Diagnosis', category: 'Camera', price: 7500, description: 'Diagnosis and module replacement for blurry pictures, failed auto-focus, black viewfinder, or cracked lens glass.' },
+      { name: 'Speaker / Microphone Diagnosis', category: 'Speaker/Microphone', price: 5000, description: 'Acoustic testing and component repair for distorted sound, muffled call microphone, or silent loudspeakers.' },
+      { name: 'Network / SIM Problem Diagnosis', category: 'Network/SIM', price: 6500, description: 'Baseband and antenna diagnostics for no service, invalid SIM, dropped calls, or malfunctioning WiFi/Bluetooth.' },
+      { name: 'Software & System Troubleshooting', category: 'Software', price: 5000, description: 'Software recovery, bootloop fix, OS reinstallation, cache cleanup, and system stability optimization.' },
+    ];
+
+    let seededCount = 0;
+    for (const s of defaultServices) {
+      const exists = await get('SELECT id FROM services WHERE name = ?', [s.name]);
+      if (!exists) {
+        await run(
+          `INSERT INTO services (name, category, price, description) VALUES (?, ?, ?, ?)`,
+          [s.name, s.category, s.price, s.description]
+        );
+        seededCount++;
+      }
+    }
+    if (seededCount > 0) {
+      logger.info(`[DB] Seeded ${seededCount} missing default Phone Repair catalog service(s)`);
+    }
+  } catch (err) {
+    logger.warn('[DB] seedDefaultRepairServices warning: ' + err.message);
+  }
+}
+
 // ─── Auto Initialize ──────────────────────────────────────────────────────────
 async function initialize() {
   try {
-    console.log('[Diagnostics] db.initialize() started...');
+    if (DB_DEBUG) console.log('[Diagnostics] db.initialize() started...');
     
-    console.log('[Diagnostics] Waiting for database connection to open...');
+    if (DB_DEBUG) console.log('[Diagnostics] Waiting for database connection to open...');
     await dbOpenPromise;
-    console.log('[Diagnostics] Database connection confirmed.');
+    if (DB_DEBUG) console.log('[Diagnostics] Database connection confirmed.');
     
-    console.log('[Diagnostics] Calling applyPragmas()...');
+    if (DB_DEBUG) console.log('[Diagnostics] Calling applyPragmas()...');
     await applyPragmas();
     
-    console.log('[Diagnostics] Calling runMigration()...');
+    if (DB_DEBUG) console.log('[Diagnostics] Calling runMigration()...');
     await runMigration();
     
-    console.log('[Diagnostics] Calling seedDefaultAdmin()...');
+    if (DB_DEBUG) console.log('[Diagnostics] Calling seedDefaultAdmin()...');
     await seedDefaultAdmin();
-    console.log('[Diagnostics] seedDefaultAdmin() completed.');
+    if (DB_DEBUG) console.log('[Diagnostics] seedDefaultAdmin() completed.');
     
-    console.log('[Diagnostics] Database initialized successfully.');
+    if (DB_DEBUG) console.log('[Diagnostics] Calling seedDefaultRepairServices()...');
+    await seedDefaultRepairServices();
+    if (DB_DEBUG) console.log('[Diagnostics] seedDefaultRepairServices() completed.');
+    
+    if (DB_DEBUG) console.log('[Diagnostics] Database initialized successfully.');
     logger.info('[DB] Database fully ready');
   } catch(err) {
     console.error('[Diagnostics] FATAL DB INITIALIZATION ERROR:', err.stack || err);
@@ -795,4 +908,4 @@ process.on('exit',    close);
 process.on('SIGINT',  () => { close(); process.exit(0); });
 process.on('SIGTERM', () => { close(); process.exit(0); });
 
-module.exports = { db, run, get, all, exec, initialize, runMigration, logActivity, purgeExpiredTokens };
+module.exports = { db, run, get, all, exec, initialize, runMigration, logActivity, purgeExpiredTokens, seedDefaultRepairServices };

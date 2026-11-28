@@ -2,7 +2,7 @@
 /**
  * Upload Middleware – FUD Portal
  * Multer: Images, Videos, Audio, PDF, ZIP, Documents
- * Per-type size limits + strict MIME validation
+ * Per-type size limits + strict MIME validation + magic-byte validation
  */
 const path   = require('path');
 const multer = require('multer');
@@ -11,6 +11,78 @@ const fs = require('fs');
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+// Dedicated protected directory for private email attachments (outside public UPLOAD_DIR)
+const EMAIL_UPLOAD_DIR = process.env.EMAIL_UPLOAD_DIR || path.join(path.dirname(UPLOAD_DIR), 'private_email_uploads');
+if (!fs.existsSync(EMAIL_UPLOAD_DIR)) fs.mkdirSync(EMAIL_UPLOAD_DIR, { recursive: true });
+
+// SECURITY: Assert EMAIL_UPLOAD_DIR is never inside the public UPLOAD_DIR
+const _resolvedUploadDir = path.resolve(UPLOAD_DIR);
+const _resolvedEmailDir  = path.resolve(EMAIL_UPLOAD_DIR);
+if (_resolvedEmailDir.startsWith(_resolvedUploadDir + path.sep) || _resolvedEmailDir === _resolvedUploadDir) {
+  throw new Error(
+    `SECURITY ERROR: EMAIL_UPLOAD_DIR (${_resolvedEmailDir}) must NOT be inside UPLOAD_DIR (${_resolvedUploadDir}). ` +
+    `Set EMAIL_UPLOAD_DIR to a directory outside the public uploads folder.`
+  );
+}
+
+// ── Magic bytes for MIME signature validation ────────────────────────
+// Maps MIME type → one or more valid magic-byte prefixes (Buffer comparison)
+const MAGIC_BYTES = {
+  'image/jpeg':  [Buffer.from([0xFF, 0xD8, 0xFF])],
+  'image/png':   [Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])],
+  'image/gif':   [Buffer.from('GIF87a'), Buffer.from('GIF89a')],
+  'image/webp':  [Buffer.from('RIFF')],                 // bytes 0-3; bytes 8-11 should be 'WEBP' (checked separately)
+  'image/bmp':   [Buffer.from([0x42, 0x4D])],
+  'image/tiff':  [Buffer.from([0x49, 0x49, 0x2A, 0x00]), Buffer.from([0x4D, 0x4D, 0x00, 0x2A])],
+  'application/pdf': [Buffer.from('%PDF')],
+  'application/zip':              [Buffer.from([0x50, 0x4B, 0x03, 0x04])],
+  'application/x-zip-compressed': [Buffer.from([0x50, 0x4B, 0x03, 0x04])],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':   [Buffer.from([0x50, 0x4B, 0x03, 0x04])],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':         [Buffer.from([0x50, 0x4B, 0x03, 0x04])],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': [Buffer.from([0x50, 0x4B, 0x03, 0x04])],
+  'application/msword':       [Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])],
+  'application/vnd.ms-excel': [Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])],
+  'application/vnd.ms-powerpoint': [Buffer.from([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])],
+  'audio/mpeg': [Buffer.from([0xFF, 0xFB]), Buffer.from([0xFF, 0xF3]), Buffer.from([0xFF, 0xF2]), Buffer.from([0x49, 0x44, 0x33])],
+  'audio/wav':  [Buffer.from('RIFF')],
+  'audio/x-wav':[Buffer.from('RIFF')],
+  'video/mp4':  [Buffer.from([0x00, 0x00, 0x00])],  // ftyp box — partial check
+  // text/plain, text/csv, audio/ogg, video/webm, video/ogg: skip (no reliable single magic)
+};
+
+/**
+ * Validate file magic bytes against the declared MIME type.
+ * Returns null on success, or an Error on mismatch.
+ */
+async function checkMagicBytes(filePath, mimetype) {
+  const magic = MAGIC_BYTES[mimetype];
+  if (!magic) return null; // No magic defined for this MIME — skip check
+
+  let header;
+  try {
+    const fd = await fs.promises.open(filePath, 'r');
+    header = Buffer.alloc(16);
+    await fd.read(header, 0, 16, 0);
+    await fd.close();
+  } catch (e) {
+    return new Error(`Could not read file for signature validation: ${e.message}`);
+  }
+
+  for (const sig of magic) {
+    if (header.slice(0, sig.length).equals(sig)) return null; // ✓ Match
+  }
+
+  // Special check: WEBP — bytes 8-11 must be 'WEBP'
+  if (mimetype === 'image/webp') {
+    if (header.slice(0, 4).equals(Buffer.from('RIFF')) &&
+        header.slice(8, 12).equals(Buffer.from('WEBP'))) return null;
+  }
+
+  return new Error(`File signature does not match declared MIME type "${mimetype}". Upload rejected.`);
+}
+
+module.exports.checkMagicBytes = checkMagicBytes;
 
 // ── Allowed MIME types & size limits per category ──────────────────
 const TYPES = {
@@ -143,4 +215,28 @@ const uploadImage = multer({
   },
 });
 
-module.exports = { upload, uploadImage, UPLOAD_DIR, MIME_TO_CATEGORY, enforceSizeLimit, TYPES };
+// ── Dedicated private storage for email attachments ────────────────
+const emailStorage = multer.diskStorage({
+  destination(req, file, cb) {
+    const today = new Date().toISOString().slice(0, 10);
+    const dir   = path.join(EMAIL_UPLOAD_DIR, today);
+    fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename(req, file, cb) {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${uuidv4()}${ext}`);
+  },
+});
+
+const uploadEmailAttachment = multer({
+  storage: emailStorage,
+  fileFilter,
+  limits: {
+    fileSize: MAX_SINGLE_FILE,
+    files:    1,
+    fields:   10,
+  },
+});
+
+module.exports = { upload, uploadEmailAttachment, uploadImage, UPLOAD_DIR, EMAIL_UPLOAD_DIR, MIME_TO_CATEGORY, enforceSizeLimit, TYPES };

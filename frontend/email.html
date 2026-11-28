@@ -2,264 +2,553 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✉️</text></svg>">
   <link rel="shortcut icon" href="/favicon.ico">
   <meta name="theme-color" content="#667eea">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Email Management – FUD Portal</title>
-  <meta name="description" content="Manage bulk emails, view the email queue, and configure notifications for the FUD Portal.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Workspace – FUD Portal | Ahmaditech School</title>
+  <meta name="description" content="Professional FUD Portal Email Workspace and Operations Center">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.4/purify.min.js" integrity="sha512-Y1p/STLW/B+l+MPJ5K5OdILMwJa2gMFXXmC/qsyDuGH9uc1MZMUo6/8YQUg9Ut4ns8KGCrCtt+58UwmNFFiVvA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     :root {
-      --email-primary: #6366f1;
-      --email-secondary: #0ea5e9;
-      --email-success: #22c55e;
-      --email-warning: #f59e0b;
-      --email-danger: #ef4444;
+      --mail-primary: #6366f1;
+      --mail-primary-hover: #4f46e5;
+      --mail-sidebar-width: 250px;
+      --mail-border: var(--border, rgba(255,255,255,.08));
+      --mail-card-bg: var(--card-bg, rgba(15,23,42,.75));
+      --mail-hover-bg: rgba(255,255,255,.04);
+      --mail-active-bg: rgba(99,102,241,.14);
+      --mail-unread-bg: rgba(99,102,241,.06);
+      --mail-starred-color: #f59e0b;
     }
 
-    /* ── Page layout ───────────────────────────────────── */
-    .email-page { display: flex; flex-direction: column; gap: 28px; }
-
-    /* ── Stats bar ─────────────────────────────────────── */
-    .email-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; }
-    .email-stat-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px 18px;
-      display: flex; flex-direction: column; gap: 6px;
-      transition: transform .2s, box-shadow .2s;
-    }
-    .email-stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.25); }
-    .email-stat-icon { font-size: 22px; width: 44px; height: 44px; border-radius: 12px;
-      display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
-    .email-stat-card.pending  .email-stat-icon { background:rgba(99,102,241,.15); color:#6366f1; }
-    .email-stat-card.sent     .email-stat-icon { background:rgba(34,197,94,.15); color:#22c55e; }
-    .email-stat-card.failed   .email-stat-icon { background:rgba(239,68,68,.15); color:#ef4444; }
-    .email-stat-card.total    .email-stat-icon { background:rgba(14,165,233,.15); color:#0ea5e9; }
-    .email-stat-val { font-size: 28px; font-weight: 900; color: var(--text-primary); }
-    .email-stat-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
-
-    /* ── Section cards ─────────────────────────────────── */
-    .email-card {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+    /* ── WORKSPACE FULL-HEIGHT LAYOUT ─────────────────────────────────── */
+    .mail-workspace {
+      display: flex;
+      height: calc(100vh - 75px);
+      min-height: 600px;
+      background: var(--mail-card-bg);
+      border: 1px solid var(--mail-border);
+      border-radius: var(--radius-lg, 16px);
       overflow: hidden;
-    }
-    .email-card-header {
-      padding: 20px 24px;
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      background: var(--card-bg);
-    }
-    .email-card-title { font-size: 16px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 10px; }
-    .email-card-title i { color: var(--email-primary); font-size: 17px; }
-    .email-card-body { padding: 24px; }
-
-    /* ── Compose form ──────────────────────────────────── */
-    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .form-grid-1 { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    @media(max-width:768px) {
-      .form-grid-2 { grid-template-columns: 1fr; }
-      .form-grid-2 > div { grid-column: 1 / -1 !important; }
-      .email-card-body { padding: 16px; }
-      .email-card-header { padding: 16px; flex-direction: column; align-items: flex-start; gap: 8px; }
+      box-shadow: 0 10px 30px rgba(0,0,0,.3);
+      position: relative;
     }
 
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-    .form-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-    .form-input, .form-select, .form-textarea {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      color: var(--text-primary);
-      font-family: 'Inter', sans-serif;
-      transition: border-color .2s, box-shadow .2s;
+    /* ── LEFT FOLDERS SIDEBAR ─────────────────────────────────────────── */
+    .mail-sidebar {
+      width: var(--mail-sidebar-width);
+      min-width: var(--mail-sidebar-width);
+      border-right: 1px solid var(--mail-border);
+      background: rgba(15,23,42,.5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.25rem 0.85rem;
+      user-select: none;
+      transition: all .25s ease;
+      z-index: 20;
     }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
-      outline: none;
-      border-color: var(--email-primary);
-      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
-    }
-    .form-textarea { resize: vertical; min-height: 120px; }
 
-    /* Rich text toolbar */
-    .rich-toolbar {
-      display: flex; flex-wrap: wrap; gap: 4px;
-      background: var(--sidebar-bg);
-      border: 1px solid var(--border);
-      border-bottom: none;
-      border-radius: 10px 10px 0 0;
-      padding: 8px 10px;
-    }
-    .rich-btn {
-      border: none; background: transparent;
-      color: var(--text-secondary);
-      width: 30px; height: 30px; border-radius: 6px;
-      cursor: pointer; font-size: 13px;
-      display: flex; align-items: center; justify-content: center;
-      transition: background .15s, color .15s;
-    }
-    .rich-btn:hover { background: var(--border); color: var(--text-primary); }
-    .rich-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; align-self: center; }
-    #compose-body {
-      border-radius: 0 0 10px 10px;
-      border: 1px solid var(--border);
-      min-height: 180px;
-      padding: 14px;
-      outline: none;
-      font-size: 14px;
-      color: var(--text-primary);
-      background: var(--input-bg);
-      line-height: 1.6;
-    }
-    #compose-body:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
-
-    /* Recipient target pills */
-    .target-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-    .target-pill {
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 16px;
-      font-size: 13px; font-weight: 600;
-      cursor: pointer;
-      color: var(--text-secondary);
-      transition: all .15s;
-      display: flex; align-items: center; gap: 6px;
-    }
-    .target-pill:hover { border-color: var(--email-primary); color: var(--email-primary); }
-    .target-pill.active { border-color: var(--email-primary); background: rgba(99,102,241,.1); color: var(--email-primary); }
-
-    /* ── Queue table ───────────────────────────────────── */
-    .queue-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .filter-select { background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 12px; font-size: 13px; color: var(--text-primary); cursor: pointer; }
-    .search-input { background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 14px; font-size: 13px; color: var(--text-primary); flex: 1; min-width: 160px; }
-
-    .queue-table-wrap { overflow-x: auto; }
-    .queue-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .queue-table th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted);
-      border-bottom: 2px solid var(--border); background: var(--sidebar-bg); }
-    .queue-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-secondary); vertical-align: middle; }
-    .queue-table tr:last-child td { border-bottom: none; }
-    .queue-table tr:hover td { background: rgba(99,102,241,.03); }
-
-    /* Status badges */
-    .badge-status {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 10px; border-radius: 20px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
-    }
-    .badge-pending  { background:rgba(99,102,241,.15); color:#6366f1; }
-    .badge-sending  { background:rgba(245,158,11,.15); color:#d97706; }
-    .badge-sent     { background:rgba(34,197,94,.15);  color:#16a34a; }
-    .badge-failed   { background:rgba(239,68,68,.15);  color:#dc2626; }
-
-    /* Action buttons */
-    .btn-icon { width: 30px; height: 30px; border-radius: 8px; border: none; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
-      transition: background .15s, transform .1s; }
-    .btn-icon:hover { transform: scale(1.1); }
-    .btn-retry  { background: rgba(99,102,241,.1); color: #6366f1; }
-    .btn-view   { background: rgba(14,165,233,.1); color: #0ea5e9; }
-    .btn-danger-sm { background: rgba(239,68,68,.1); color: #ef4444; }
-
-    /* ── Template preview grid ─────────────────────────── */
-    .template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-    .template-card {
-      border: 1px solid var(--border);
+    .btn-compose {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
       border-radius: 12px;
-      padding: 18px;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
       cursor: pointer;
-      transition: all .2s;
+      box-shadow: 0 4px 14px rgba(99,102,241,.35);
+      transition: transform .15s, box-shadow .15s;
+      margin-bottom: 1.25rem;
+      width: 100%;
+    }
+    .btn-compose:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99,102,241,.45);
+    }
+
+    .mail-folder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .mail-folder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--txt-muted, #94a3b8);
+      cursor: pointer;
+      transition: all .15s ease;
+      text-decoration: none;
+    }
+    .mail-folder-item:hover {
+      background: var(--mail-hover-bg);
+      color: var(--txt-100, #f8fafc);
+    }
+    .mail-folder-item.active {
+      background: var(--mail-active-bg);
+      color: var(--clr-primary, #6366f1);
+      font-weight: 700;
+    }
+    .mail-folder-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .mail-folder-left i {
+      font-size: 1rem;
+      width: 20px;
       text-align: center;
     }
-    .template-card:hover { border-color: var(--email-primary); background: rgba(99,102,241,.05); transform: translateY(-2px); }
-    .template-icon { font-size: 28px; margin-bottom: 10px; }
-    .template-name { font-size: 13px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
-    .template-desc { font-size: 12px; color: var(--text-muted); }
-
-    /* ── Progress bar ──────────────────────────────────── */
-    .send-progress { display: none; }
-    .send-progress.show { display: block; }
-    .progress-bar-wrap { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 12px; }
-    .progress-bar-fill { height: 100%; background: linear-gradient(90deg,#6366f1,#0ea5e9); border-radius: 3px;
-      transition: width .4s; width: 0; }
-
-    /* ── SMTP config form ──────────────────────────────── */
-    .smtp-status { display: flex; align-items: center; gap: 8px; padding: 12px 16px;
-      border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
-    .smtp-status.ethereal { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); color: #92400e; }
-    .smtp-status.live { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); color: #15803d; }
-
-    /* ── Preview modal ─────────────────────────────────── */
-    .preview-modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,.75);
-      backdrop-filter: blur(4px); z-index: 1000;
-      display: flex; align-items: center; justify-content: center;
-      padding: clamp(10px, 2vw, 20px);
+    .mail-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 12px;
+      background: rgba(99,102,241,.2);
+      color: var(--clr-primary, #818cf8);
     }
-    .preview-modal {
-      background: var(--card-bg);
-      border-radius: 16px;
-      width: min(95vw, 700px); max-width: 100%;
-      max-height: 90vh;
-      display: flex; flex-direction: column;
-      box-shadow: 0 32px 80px rgba(0,0,0,.5);
+    .mail-badge.unread {
+      background: var(--clr-primary, #6366f1);
+      color: #fff;
     }
-    .preview-modal-header { padding: 18px 24px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; }
-    .preview-modal-body { flex: 1; overflow-y: auto; padding: 0; }
-    .preview-iframe { width: 100%; height: 500px; border: none; }
 
-    /* ── Pagination ────────────────────────────────────── */
-    .pagination { display: flex; align-items: center; gap: 8px; justify-content: center; padding-top: 16px; flex-wrap: wrap; }
-    .page-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card-bg); color: var(--text-secondary); font-size: 13px; font-weight: 600;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
-    .page-btn:hover, .page-btn.active { background: var(--email-primary); color: #fff; border-color: var(--email-primary); }
-    .page-info { font-size: 12px; color: var(--text-muted); }
+    .mail-sidebar-bottom {
+      padding-top: 1rem;
+      border-top: 1px solid var(--mail-border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
 
-    /* ── Tabs ──────────────────────────────────────────── */
-    .tab-nav { display: flex; gap: 4px; border-bottom: 2px solid var(--border); }
-    .tab-btn { padding: 10px 20px; background: none; border: none; border-bottom: 2px solid transparent;
-      margin-bottom: -2px; font-size: 14px; font-weight: 600; color: var(--text-muted);
-      cursor: pointer; transition: color .2s, border-color .2s; display: flex; align-items: center; gap: 6px; }
-    .tab-btn.active { color: var(--email-primary); border-bottom-color: var(--email-primary); }
-    .tab-btn .tab-badge { background: var(--email-primary); color: #fff; font-size: 10px;
-      width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
+    /* ── MAIN CONTENT (LIST + READING VIEW) ───────────────────────────── */
+    .mail-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg2, rgba(15,23,42,.3));
+      position: relative;
+    }
 
-    /* ── Empty state ───────────────────────────────────── */
-    .queue-empty { text-align: center; padding: 48px 20px; color: var(--text-muted); }
-    .queue-empty i { font-size: 40px; margin-bottom: 12px; opacity: .4; display: block; }
+    /* Top Workspace Toolbar */
+    .mail-topbar {
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--mail-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: rgba(15,23,42,.6);
+      flex-wrap: wrap;
+    }
 
-    .hidden { display: none !important; }
+    .mail-search-box {
+      flex: 1;
+      max-width: 480px;
+      min-width: 200px;
+      position: relative;
+    }
+    .mail-search-box input {
+      width: 100%;
+      background: var(--input-bg, rgba(255,255,255,.05));
+      border: 1px solid var(--mail-border);
+      border-radius: 10px;
+      padding: 0.55rem 1rem 0.55rem 2.4rem;
+      color: var(--txt-100, #fff);
+      font-size: 0.88rem;
+    }
+    .mail-search-box input:focus {
+      outline: none;
+      border-color: var(--mail-primary);
+      box-shadow: 0 0 0 2px rgba(99,102,241,.2);
+    }
+    .mail-search-box i {
+      position: absolute;
+      left: 0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--txt-muted, #64748b);
+      font-size: 0.85rem;
+    }
+
+    .mail-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .mail-action-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--mail-border);
+      background: transparent;
+      color: var(--txt-muted, #94a3b8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all .15s ease;
+    }
+    .mail-action-btn:hover {
+      background: var(--mail-hover-bg);
+      color: var(--txt-100, #fff);
+      border-color: rgba(255,255,255,.2);
+    }
+
+    /* ── MESSAGE LIST VIEW ────────────────────────────────────────────── */
+    .mail-list-container {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mail-row {
+      display: flex;
+      align-items: center;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--mail-border);
+      cursor: pointer;
+      gap: 0.85rem;
+      transition: background .12s ease;
+      font-size: 0.88rem;
+    }
+    .mail-row:hover {
+      background: var(--mail-hover-bg);
+    }
+    .mail-row.unread {
+      background: var(--mail-unread-bg);
+      font-weight: 700;
+    }
+    .mail-row.unread .mail-subject {
+      color: var(--txt-100, #f8fafc);
+      font-weight: 700;
+    }
+    .mail-row.unread .mail-sender {
+      color: var(--txt-100, #f8fafc);
+      font-weight: 700;
+    }
+
+    .mail-check {
+      cursor: pointer;
+    }
+    .mail-star {
+      color: var(--txt-muted, #64748b);
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: transform .15s, color .15s;
+    }
+    .mail-star:hover {
+      transform: scale(1.15);
+    }
+    .mail-star.starred {
+      color: var(--mail-starred-color);
+    }
+
+    .mail-sender {
+      width: 170px;
+      min-width: 130px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--txt-100, #cbd5e1);
+      font-size: 0.88rem;
+    }
+    .mail-content-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .mail-subject {
+      color: var(--txt-100, #e2e8f0);
+      font-weight: 500;
+    }
+    .mail-snippet {
+      color: var(--txt-muted, #94a3b8);
+      font-weight: 400;
+      font-size: 0.85rem;
+    }
+    .mail-attach-icon {
+      color: var(--txt-muted, #64748b);
+      font-size: 0.8rem;
+    }
+    .mail-date {
+      font-size: 0.78rem;
+      color: var(--txt-muted, #94a3b8);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    /* ── MESSAGE DETAIL / READING PANE ────────────────────────────────── */
+    .mail-detail-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      background: var(--mail-card-bg);
+      animation: fadeIn .2s ease;
+    }
+    .mail-detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--mail-border);
+    }
+    .mail-detail-subject {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--txt-100, #f8fafc);
+      margin-bottom: 0.75rem;
+      line-height: 1.3;
+    }
+    .mail-sender-row {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .mail-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #38bdf8);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+    .mail-body-content {
+      color: var(--txt-100, #f1f5f9);
+      font-size: 0.95rem;
+      line-height: 1.7;
+      padding: 1rem 0;
+      min-height: 200px;
+    }
+    .mail-body-content a { color: var(--clr-primary, #6366f1); }
+
+    .mail-attachments-card {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--mail-border);
+      border-radius: 12px;
+    }
+    .mail-attach-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.4rem 0.85rem;
+      background: rgba(99,102,241,.12);
+      border: 1px solid rgba(99,102,241,.3);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: var(--clr-primary, #818cf8);
+      text-decoration: none;
+      margin: 4px 6px 4px 0;
+    }
+
+    /* ── FLOATING / DOCKED COMPOSE MODAL ──────────────────────────────── */
+    .compose-dock {
+      position: fixed;
+      bottom: 0;
+      right: 30px;
+      width: 580px;
+      max-width: calc(100vw - 40px);
+      background: var(--card-bg, #0f172a);
+      border: 1px solid rgba(99,102,241,.35);
+      border-bottom: none;
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -10px 40px rgba(0,0,0,.5);
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      overflow: hidden;
+      transition: all .25s ease;
+    }
+    .compose-dock.minimized {
+      height: 48px !important;
+      overflow: hidden;
+    }
+    .compose-dock.maximized {
+      width: 90vw;
+      height: 90vh !important;
+      right: 5vw;
+      bottom: 5vh;
+      border-radius: 14px;
+      border-bottom: 1px solid rgba(99,102,241,.35);
+    }
+    .compose-header {
+      background: rgba(99,102,241,.18);
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--mail-border);
+      cursor: pointer;
+    }
+    .compose-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--txt-100, #fff);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .compose-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .compose-ctrl-btn {
+      background: transparent;
+      border: none;
+      color: var(--txt-muted, #94a3b8);
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+    }
+    .compose-ctrl-btn:hover {
+      background: rgba(255,255,255,.1);
+      color: #fff;
+    }
+    .compose-body {
+      padding: 0.85rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    .compose-field-row {
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--mail-border);
+      padding-bottom: 4px;
+    }
+    .compose-field-label {
+      width: 60px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--txt-muted, #64748b);
+    }
+    .compose-field-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--txt-100, #fff);
+      font-size: 0.88rem;
+      padding: 4px 6px;
+      outline: none;
+    }
+    .compose-toolbar {
+      display: flex;
+      gap: 4px;
+      background: rgba(255,255,255,.03);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--mail-border);
+      flex-wrap: wrap;
+    }
+    .compose-tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--txt-muted, #94a3b8);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+    .compose-tool-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .compose-editor {
+      min-height: 160px;
+      max-height: 260px;
+      outline: none;
+      color: var(--txt-100, #fff);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      overflow-y: auto;
+      padding: 6px 4px;
+    }
+    .compose-footer {
+      padding: 0.75rem 1.15rem;
+      border-top: 1px solid var(--mail-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15,23,42,.4);
+    }
+
+    /* ── ADMIN OPERATIONS MODAL ───────────────────────────────────────── */
+    .admin-op-card {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--mail-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    @media(max-width: 768px) {
+      .mail-sidebar {
+        position: absolute;
+        left: -260px;
+        height: 100%;
+        background: #0f172a;
+      }
+      .mail-sidebar.mobile-open {
+        left: 0;
+        box-shadow: 10px 0 30px rgba(0,0,0,.5);
+      }
+      .mail-sender { width: 100px; min-width: 90px; }
+      .compose-dock { right: 10px; width: calc(100vw - 20px); }
+    }
   </style>
-  <link rel="canonical" href="https://your-domain.com/email.html">
-  <!-- Open Graph / Social -->
-  <meta property="og:type"        content="website">
-  <meta property="og:url"         content="https://your-domain.com/email.html">
-  <meta property="og:title"       content="Email Settings – FUD Portal">
-  <meta property="og:description" content="Configure email notifications and settings for FUD Portal.">
-  <meta property="og:image"       content="https://your-domain.com/og-image.png">
-  <meta name="twitter:card"       content="summary">
-  <meta name="twitter:title"      content="Email Settings – FUD Portal">
-  <meta name="twitter:description" content="Configure email notifications and settings for FUD Portal.">
-  <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
+<div class="bg-animated"></div>
+<div class="bg-dot-grid"></div>
+<div id="toast-container"></div>
+
 <div class="app-layout">
+  <!-- Sidebar Navigation -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="sidebar-logo">F</div>
@@ -268,34 +557,26 @@
     <nav class="sidebar-nav">
       <div class="nav-section-label">Main Menu</div>
       <a href="dashboard.html" class="nav-item"><i class="fas fa-chart-pie nav-item-icon"></i><span class="nav-item-text">Dashboard</span></a>
-
-      <div class="nav-section-label">CBT System</div>
-      <a href="tests.html" class="nav-item admin-only"><i class="fas fa-file-alt nav-item-icon"></i><span class="nav-item-text">Test Management</span></a>
-      <a href="tests.html?view=results-admin" class="nav-item admin-only"><i class="fas fa-chart-bar nav-item-icon"></i><span class="nav-item-text">Results Overview</span></a>
-      <a href="tests.html" class="nav-item student-only"><i class="fas fa-play-circle nav-item-icon"></i><span class="nav-item-text">CBT Exams</span></a>
-      <a href="tests.html?view=my-results" class="nav-item student-only"><i class="fas fa-trophy nav-item-icon"></i><span class="nav-item-text">My Results</span></a>
-
-      <div class="nav-section-label">Resources</div>
-      <a href="media.html" class="nav-item"><i class="fas fa-photo-video nav-item-icon"></i><span class="nav-item-text">Media Library</span></a>
-      <a href="notifications.html" class="nav-item"><i class="fas fa-bell nav-item-icon"></i><span class="nav-item-text">Notifications</span><span class="nav-badge hidden" id="notif-badge"></span></a>
-
+      <a href="tests.html"     class="nav-item"><i class="fas fa-file-alt nav-item-icon"></i><span class="nav-item-text">Tests</span></a>
+      <a href="results.html"   class="nav-item student-only"><i class="fas fa-chart-bar nav-item-icon"></i><span class="nav-item-text">My Results</span></a>
+      
       <div class="nav-section-label">Services</div>
       <a href="repair-services.html" class="nav-item"><i class="fas fa-tools nav-item-icon"></i><span class="nav-item-text">Phone Repair</span></a>
-
+      <a href="my-repairs.html"      class="nav-item student-only"><i class="fas fa-wrench nav-item-icon"></i><span class="nav-item-text">My Repairs</span></a>
+      
       <div class="nav-section-label admin-only">Administration</div>
-      <a href="admin.html" class="nav-item admin-only"><i class="fas fa-cogs nav-item-icon"></i><span class="nav-item-text">Admin Panel</span></a>
-      <a href="email.html" class="nav-item admin-only active"><i class="fas fa-envelope nav-item-icon"></i><span class="nav-item-text">Email Management</span></a>
-
-      <div class="nav-section-label">Account</div>
-      <a href="profile.html" class="nav-item"><i class="fas fa-user-cog nav-item-icon"></i><span class="nav-item-text">Profile</span></a>
+      <a href="users.html"     class="nav-item admin-only"><i class="fas fa-users nav-item-icon"></i><span class="nav-item-text">Users</span></a>
+      <a href="email.html"     class="nav-item active admin-only"><i class="fas fa-envelope nav-item-icon"></i><span class="nav-item-text">Email</span></a>
+      <a href="admin.html"     class="nav-item admin-only"><i class="fas fa-user-shield nav-item-icon"></i><span class="nav-item-text">Admin Panel</span></a>
+      
+      <div class="nav-section-label">General</div>
+      <a href="notifications.html" class="nav-item"><i class="fas fa-bell nav-item-icon"></i><span class="nav-item-text">Notifications</span><span class="nav-badge hidden" id="notif-badge"></span></a>
+      <a href="media.html"     class="nav-item"><i class="fas fa-folder-open nav-item-icon"></i><span class="nav-item-text">Media</span></a>
+      <a href="profile.html"   class="nav-item"><i class="fas fa-user-cog nav-item-icon"></i><span class="nav-item-text">Profile</span></a>
     </nav>
     <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="user-avatar" id="sidebar-avatar">A</div>
-        <div class="user-info">
-          <div class="user-name" id="sidebar-user-name">Loading...</div>
-          <div class="user-role" id="sidebar-user-role">—</div>
-        </div>
+      <div class="sidebar-user"><div class="user-avatar" id="sidebar-avatar">?</div>
+        <div class="user-info"><div class="user-name" id="sidebar-user-name">Loading…</div><div class="user-role" id="sidebar-user-role">admin</div></div>
       </div>
       <button class="btn btn-ghost w-full" id="btn-logout" style="margin-top:.5rem;justify-content:center;gap:.5rem;font-size:.82rem;color:var(--clr-danger)">
         <i class="fas fa-sign-out-alt"></i> Logout
@@ -303,765 +584,1097 @@
     </div>
   </aside>
 
-  <!-- MAIN -->
   <main class="main-content">
     <header class="topbar">
       <button class="topbar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
-      <div>
-        <div class="topbar-title">Email Management</div>
-        <div class="topbar-subtitle">Compose, schedule & track all portal emails</div>
-      </div>
-      <div class="topbar-right">
-        <button class="btn btn-sm btn-primary" id="btn-compose" onclick="showTab('tab-compose')">
-          <i class="fas fa-pen"></i> Compose Email
+      <div class="topbar-title"><i class="fas fa-envelope-open-text" style="color:var(--clr-primary);margin-right:8px"></i> Email Workspace</div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openAdminOperationsModal()">
+          <i class="fas fa-sliders"></i> <span class="hide-mobile">Email Operations</span>
         </button>
       </div>
     </header>
 
-    <!-- Email Provider Status Banner -->
-    <div id="smtp-banner" class="smtp-status ethereal" style="margin-bottom:8px">
-      <i class="fas fa-circle-notch fa-spin"></i>
-      <span id="smtp-banner-text">Checking email provider configuration…</span>
+    <div class="content-body" style="padding:1rem">
+      <!-- ════════════════════ EMAIL WORKSPACE ════════════════════ -->
+      <div class="mail-workspace">
+        <!-- WORKSPACE LEFT SIDEBAR -->
+        <div class="mail-sidebar" id="mail-sidebar">
+          <div>
+            <button class="btn-compose" onclick="openCompose()">
+              <i class="fas fa-pen-nib"></i> Compose
+            </button>
+
+            <div class="mail-folder-list">
+              <div class="mail-folder-item active" data-folder="inbox" onclick="selectFolder('inbox')">
+                <div class="mail-folder-left"><i class="fas fa-inbox"></i> Inbox</div>
+                <span class="mail-badge unread hidden" id="badge-inbox">0</span>
+              </div>
+              <div class="mail-folder-item" data-folder="starred" onclick="selectFolder('starred')">
+                <div class="mail-folder-left"><i class="fas fa-star" style="color:var(--mail-starred-color)"></i> Starred</div>
+                <span class="mail-badge hidden" id="badge-starred">0</span>
+              </div>
+              <div class="mail-folder-item" data-folder="sent" onclick="selectFolder('sent')">
+                <div class="mail-folder-left"><i class="fas fa-paper-plane"></i> Sent</div>
+                <span class="mail-badge hidden" id="badge-sent">0</span>
+              </div>
+              <div class="mail-folder-item" data-folder="drafts" onclick="selectFolder('drafts')">
+                <div class="mail-folder-left"><i class="fas fa-file-lines"></i> Drafts</div>
+                <span class="mail-badge hidden" id="badge-drafts">0</span>
+              </div>
+              <div class="mail-folder-item" data-folder="scheduled" onclick="selectFolder('scheduled')">
+                <div class="mail-folder-left"><i class="fas fa-clock"></i> Scheduled</div>
+              </div>
+              <div class="mail-folder-item" data-folder="trash" onclick="selectFolder('trash')">
+                <div class="mail-folder-left"><i class="fas fa-trash-can"></i> Trash</div>
+                <span class="mail-badge hidden" id="badge-trash">0</span>
+              </div>
+              <div class="mail-folder-item" data-folder="archive" onclick="selectFolder('archive')">
+                <div class="mail-folder-left"><i class="fas fa-box-archive"></i> Archive</div>
+              </div>
+              <div class="mail-folder-item" data-folder="all" onclick="selectFolder('all')">
+                <div class="mail-folder-left"><i class="fas fa-envelope"></i> All Mail</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mail-sidebar-bottom">
+            <button class="btn btn-ghost btn-sm w-full" style="justify-content:flex-start;font-size:0.82rem;gap:8px" onclick="openAdminOperationsModal()">
+              <i class="fas fa-server" style="color:var(--clr-primary)"></i> Delivery Queue & Stats
+            </button>
+          </div>
+        </div>
+
+        <!-- WORKSPACE MAIN PANE (LIST OR DETAIL) -->
+        <div class="mail-main">
+          <!-- TOP TOOLBAR -->
+          <div class="mail-topbar">
+            <div style="display:flex;align-items:center;gap:0.75rem">
+              <button class="mail-action-btn hide-desktop" onclick="toggleMailSidebar()" title="Toggle folders">
+                <i class="fas fa-bars"></i>
+              </button>
+              <div class="mail-search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="mail-search" placeholder="Search emails (subject, sender, content)..." oninput="debounceMailSearch()">
+              </div>
+            </div>
+
+            <div class="mail-toolbar-actions">
+              <button class="mail-action-btn" onclick="refreshMessages()" title="Refresh">
+                <i class="fas fa-sync-alt" id="refresh-icon"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-read" onclick="handleBatchAction('mark_read')" title="Mark as Read" style="display:none">
+                <i class="fas fa-envelope-open"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-unread" onclick="handleBatchAction('mark_unread')" title="Mark as Unread" style="display:none">
+                <i class="fas fa-envelope"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-star" onclick="handleBatchAction('star')" title="Star" style="display:none">
+                <i class="fas fa-star"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-trash" onclick="handleBatchAction('trash')" title="Move to Trash" style="display:none">
+                <i class="fas fa-trash"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-restore" onclick="handleBatchAction('restore')" title="Restore" style="display:none">
+                <i class="fas fa-undo"></i>
+              </button>
+              <button class="mail-action-btn" id="btn-batch-delete" onclick="handleBatchAction('permanent_delete')" title="Delete Permanently" style="display:none;color:var(--clr-danger)">
+                <i class="fas fa-times-circle"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 1. MESSAGES LIST VIEW -->
+          <div class="mail-list-container" id="mail-list-view">
+            <div style="text-align:center;padding:4rem 1rem;color:var(--txt-muted)">
+              <i class="fas fa-spinner fa-spin fa-2x"></i>
+              <p style="margin-top:0.75rem">Loading emails...</p>
+            </div>
+          </div>
+
+          <!-- 2. MESSAGE READING DETAIL VIEW (Hidden initially) -->
+          <div class="mail-detail-pane hidden" id="mail-detail-view">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+              <button class="btn btn-secondary btn-sm" onclick="backToList()">
+                <i class="fas fa-arrow-left"></i> Back to List
+              </button>
+              <div style="display:flex;gap:0.4rem">
+                <button class="mail-action-btn" id="btn-detail-star" onclick="toggleDetailStar()" title="Star">
+                  <i class="fas fa-star"></i>
+                </button>
+                <button class="mail-action-btn" id="btn-detail-trash" onclick="trashDetailMessage()" title="Delete">
+                  <i class="fas fa-trash"></i>
+                </button>
+                <button class="mail-action-btn" onclick="printEmail()" title="Print">
+                  <i class="fas fa-print"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="mail-detail-header">
+              <div style="flex:1">
+                <div class="mail-detail-subject" id="detail-subject">Subject Title</div>
+                <div class="mail-sender-row">
+                  <div class="mail-avatar" id="detail-avatar">A</div>
+                  <div>
+                    <div style="font-weight:700;color:var(--txt-100);font-size:0.95rem" id="detail-from-name">Sender Name</div>
+                    <div style="font-size:0.8rem;color:var(--txt-muted)" id="detail-from-email">&lt;sender@fudportal.edu.ng&gt;</div>
+                    <div style="font-size:0.75rem;color:var(--txt-muted);margin-top:2px" id="detail-to-line">to: recipient@fudportal.edu.ng</div>
+                  </div>
+                </div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:0.82rem;color:var(--txt-muted)" id="detail-date">Date</div>
+              </div>
+            </div>
+
+            <!-- Email Body Content -->
+            <div class="mail-body-content" id="detail-body">
+              Message text...
+            </div>
+
+            <!-- Attachments Box -->
+            <div id="detail-attachments-container" class="hidden mail-attachments-card">
+              <div style="font-size:0.85rem;font-weight:700;color:var(--txt-100);margin-bottom:0.5rem">
+                <i class="fas fa-paperclip"></i> Attached Files
+              </div>
+              <div id="detail-attachments-list"></div>
+            </div>
+
+            <!-- Quick Reply Box -->
+            <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--mail-border)">
+              <button class="btn btn-secondary btn-sm" onclick="replyCurrentMessage()">
+                <i class="fas fa-reply"></i> Reply
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="forwardCurrentMessage()" style="margin-left:0.5rem">
+                <i class="fas fa-share"></i> Forward
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-
-    <!-- Stats -->
-    <div class="email-stats" id="email-stats">
-      <div class="email-stat-card pending">
-        <div class="email-stat-icon"><i class="fas fa-clock"></i></div>
-        <div class="email-stat-val" id="stat-pending">—</div>
-        <div class="email-stat-lbl">Pending</div>
-      </div>
-      <div class="email-stat-card sent">
-        <div class="email-stat-icon"><i class="fas fa-check-circle"></i></div>
-        <div class="email-stat-val" id="stat-sent">—</div>
-        <div class="email-stat-lbl">Sent</div>
-      </div>
-      <div class="email-stat-card failed">
-        <div class="email-stat-icon"><i class="fas fa-exclamation-circle"></i></div>
-        <div class="email-stat-val" id="stat-failed">—</div>
-        <div class="email-stat-lbl">Failed</div>
-      </div>
-      <div class="email-stat-card total">
-        <div class="email-stat-icon"><i class="fas fa-envelope"></i></div>
-        <div class="email-stat-val" id="stat-total">—</div>
-        <div class="email-stat-lbl">All Time</div>
-      </div>
-    </div>
-
-    <!-- Tabs -->
-    <div class="email-page">
-      <div class="email-card">
-        <div class="email-card-body" style="padding-top:0;padding-bottom:0">
-          <div class="tab-nav" id="email-tabs">
-            <button class="tab-btn active" id="tab-btn-compose"  onclick="showTab('tab-compose')"> <i class="fas fa-pen"></i> Compose</button>
-            <button class="tab-btn"        id="tab-btn-queue"    onclick="showTab('tab-queue')">   <i class="fas fa-list"></i> Queue <span class="tab-badge" id="pending-badge">0</span></button>
-            <button class="tab-btn"        id="tab-btn-templates" onclick="showTab('tab-templates')"><i class="fas fa-palette"></i> Templates</button>
-          </div>
-        </div>
-
-        <!-- ── TAB: COMPOSE ────────────────────────────────── -->
-        <div class="tab-content active" id="tab-compose">
-          <div class="email-card-body">
-            <form id="compose-form">
-              <div style="display:grid;gap:20px">
-
-                <!-- Recipients -->
-                <div class="form-group">
-                  <label class="form-label"><i class="fas fa-users" style="color:#6366f1"></i> Send To</label>
-                  <div class="target-pills" id="target-pills">
-                    <label class="target-pill active" data-val="all">
-                      <i class="fas fa-globe-africa"></i> All Users
-                    </label>
-                    <label class="target-pill" data-val="students">
-                      <i class="fas fa-user-graduate"></i> Students Only
-                    </label>
-                    <label class="target-pill" data-val="admins">
-                      <i class="fas fa-user-shield"></i> Admins Only
-                    </label>
-                    <label class="target-pill" data-val="custom">
-                      <i class="fas fa-user-tag"></i> Custom
-                    </label>
-                  </div>
-                  <input type="hidden" id="compose-target" value="all">
-                </div>
-
-                <!-- Custom recipient input -->
-                <div class="form-group hidden" id="custom-recipients-wrap">
-                  <label class="form-label">Custom Email Addresses <span style="color:var(--text-muted);font-weight:400">(comma-separated)</span></label>
-                  <input type="text" class="form-input" id="custom-emails" placeholder="email1@fud.edu.ng, email2@fud.edu.ng">
-                </div>
-
-                <!-- Subject + Category -->
-                <div class="form-grid-2">
-                  <div class="form-group" style="grid-column:1/3">
-                    <label class="form-label"><i class="fas fa-heading" style="color:#6366f1"></i> Subject *</label>
-                    <input type="text" class="form-input" id="compose-subject" placeholder="Enter email subject line…" required>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><i class="fas fa-tag" style="color:#6366f1"></i> Category</label>
-                    <select class="form-select" id="compose-category">
-                      <option value="announcement">📢 Announcement</option>
-                      <option value="info">ℹ️ Information</option>
-                      <option value="warning">⚠️ Warning</option>
-                      <option value="success">✅ Success</option>
-                      <option value="general">📣 General</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label"><i class="fas fa-link" style="color:#6366f1"></i> CTA Button Text (optional)</label>
-                    <input type="text" class="form-input" id="compose-cta-text" placeholder="e.g. Visit Portal">
-                  </div>
-                  <div class="form-group" style="grid-column:2/3">
-                    <label class="form-label"><i class="fas fa-external-link-alt" style="color:#6366f1"></i> CTA URL (optional)</label>
-                    <input type="url" class="form-input" id="compose-cta-url" placeholder="https://…">
-                  </div>
-                </div>
-
-                <!-- Message body -->
-                <div class="form-group">
-                  <label class="form-label"><i class="fas fa-align-left" style="color:#6366f1"></i> Message *</label>
-                  <div class="rich-toolbar">
-                    <button type="button" class="rich-btn" onclick="fmt('bold')"        title="Bold"><i class="fas fa-bold"></i></button>
-                    <button type="button" class="rich-btn" onclick="fmt('italic')"      title="Italic"><i class="fas fa-italic"></i></button>
-                    <button type="button" class="rich-btn" onclick="fmt('underline')"   title="Underline"><i class="fas fa-underline"></i></button>
-                    <div class="rich-sep"></div>
-                    <button type="button" class="rich-btn" onclick="fmtBlock('h2')"     title="Heading"><i class="fas fa-heading"></i></button>
-                    <button type="button" class="rich-btn" onclick="fmt('insertUnorderedList')" title="List"><i class="fas fa-list-ul"></i></button>
-                    <button type="button" class="rich-btn" onclick="fmt('insertOrderedList')"   title="Numbered List"><i class="fas fa-list-ol"></i></button>
-                    <div class="rich-sep"></div>
-                    <button type="button" class="rich-btn" onclick="fmt('justifyLeft')"   title="Align Left"><i class="fas fa-align-left"></i></button>
-                    <button type="button" class="rich-btn" onclick="fmt('justifyCenter')" title="Center"><i class="fas fa-align-center"></i></button>
-                    <div class="rich-sep"></div>
-                    <button type="button" class="rich-btn" onclick="clearBody()" title="Clear"><i class="fas fa-eraser"></i></button>
-                  </div>
-                  <div id="compose-body" contenteditable="true" spellcheck="true"></div>
-                </div>
-
-                <!-- Send progress -->
-                <div class="send-progress" id="send-progress">
-                  <div style="font-size:13px;color:var(--text-muted)" id="send-progress-text">Queueing emails…</div>
-                  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="send-bar" style="width:30%"></div></div>
-                </div>
-
-                <!-- Actions -->
-                <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-                  <button type="submit" class="btn btn-primary" id="btn-send" style="min-width:160px">
-                    <i class="fas fa-paper-plane"></i> Send Email
-                  </button>
-                  <button type="button" class="btn btn-secondary" onclick="previewCompose()">
-                    <i class="fas fa-eye"></i> Preview
-                  </button>
-                  <button type="button" class="btn btn-secondary" onclick="resetCompose()">
-                    <i class="fas fa-undo"></i> Reset
-                  </button>
-                  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-                    <button type="button" class="btn btn-secondary" id="btn-verify-smtp" onclick="verifySMTP()" title="Verify email provider connection without sending">
-                      <i class="fas fa-plug"></i> Verify Connection
-                    </button>
-                    <button type="button" class="btn btn-secondary" id="btn-send-test" onclick="openSendTestModal()" title="Send a test email to verify delivery">
-                      <i class="fas fa-vial"></i> Send Test Email
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- ── TAB: QUEUE ──────────────────────────────────── -->
-        <div class="tab-content" id="tab-queue">
-          <div class="email-card-body">
-            <!-- Toolbar -->
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">
-              <div class="queue-filters">
-                <select class="filter-select" id="filter-status" onchange="loadQueue()">
-                  <option value="">All Status</option>
-                  <option value="pending">Pending</option>
-                  <option value="sending">Sending</option>
-                  <option value="sent">Sent</option>
-                  <option value="failed">Failed</option>
-                </select>
-                <select class="filter-select" id="filter-type" onchange="loadQueue()">
-                  <option value="">All Types</option>
-                  <option value="welcome">Welcome</option>
-                  <option value="password_reset">Password Reset</option>
-                  <option value="exam_notification">Exam Notification</option>
-                  <option value="result">Result</option>
-                  <option value="security">Security</option>
-                  <option value="bulk">Bulk</option>
-                  <option value="general">General</option>
-                </select>
-                <input type="search" class="search-input" id="queue-search" placeholder="Search email/subject…" oninput="debounceSearch()">
-              </div>
-              <div style="display:flex;gap:8px">
-                <button class="btn btn-secondary superadmin-only" onclick="purgeHistory()"><i class="fas fa-trash"></i> Purge History (30d)</button>
-                <button class="btn btn-secondary" onclick="retryAllFailed()"><i class="fas fa-redo"></i> Retry Failed</button>
-                <button class="btn btn-secondary" onclick="processQueue()"><i class="fas fa-bolt"></i> Flush Queue</button>
-                <button class="btn btn-secondary" onclick="loadQueue()"><i class="fas fa-sync"></i></button>
-              </div>
-            </div>
-
-            <!-- Table -->
-            <div class="queue-table-wrap">
-              <table class="queue-table">
-                <thead>
-                  <tr>
-                    <th>To</th>
-                    <th>Subject</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Retries</th>
-                    <th>Sent At</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="queue-tbody">
-                  <tr><td colspan="7" class="queue-empty"><i class="fas fa-inbox"></i>Loading queue…</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Pagination -->
-            <div class="pagination" id="queue-pagination"></div>
-          </div>
-        </div>
-
-        <!-- ── TAB: TEMPLATES ──────────────────────────────── -->
-        <div class="tab-content" id="tab-templates">
-          <div class="email-card-body">
-            <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px">Click any template to preview the rendered HTML email in a new view.</p>
-            <div class="template-grid" id="template-grid">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </div><!-- /.email-page -->
   </main>
 </div>
 
-<!-- Preview Modal -->
-<div class="preview-modal-overlay hidden" id="preview-overlay" onclick="closePreview(event)">
-  <div class="preview-modal" onclick="event.stopPropagation()">
-    <div class="preview-modal-header">
-      <span style="font-weight:700;font-size:15px;color:var(--text-primary)" id="preview-title">Email Preview</span>
-      <button class="btn btn-secondary" onclick="closePreview()" style="padding:6px 14px;font-size:13px"><i class="fas fa-times"></i> Close</button>
+<!-- ════════════════════ DOCKED / FLOATING COMPOSE WINDOW ════════════════════ -->
+<div class="compose-dock hidden" id="compose-dock">
+  <div class="compose-header" onclick="toggleComposeMinimize(event)">
+    <div class="compose-title">
+      <i class="fas fa-pen-to-square" style="color:var(--clr-primary)"></i> <span id="compose-header-title">New Message</span>
     </div>
-    <div class="preview-modal-body">
-      <iframe class="preview-iframe" id="preview-iframe" src="about:blank"></iframe>
+    <div class="compose-controls">
+      <button class="compose-ctrl-btn" onclick="toggleComposeMinimize(event)" title="Minimize"><i class="fas fa-minus"></i></button>
+      <button class="compose-ctrl-btn" onclick="toggleComposeMaximize(event)" title="Maximize"><i class="fas fa-expand"></i></button>
+      <button class="compose-ctrl-btn" onclick="closeCompose()" title="Close"><i class="fas fa-times"></i></button>
     </div>
   </div>
-</div>
 
-<!-- Send Test Email Modal -->
-<div class="preview-modal-overlay hidden" id="send-test-overlay" onclick="closeSendTestModal(event)">
-  <div class="preview-modal" style="max-width:420px" onclick="event.stopPropagation()">
-    <div class="preview-modal-header">
-      <span style="font-weight:700;font-size:15px;color:var(--text-primary)"><i class="fas fa-vial" style="color:#6366f1;margin-right:6px"></i>Send Test Email</span>
-      <button class="btn btn-secondary" onclick="closeSendTestModal()" style="padding:6px 14px;font-size:13px"><i class="fas fa-times"></i> Close</button>
-    </div>
-    <div style="padding:24px;display:flex;flex-direction:column;gap:16px">
-      <p style="font-size:13px;color:var(--text-muted)">Sends a real email immediately (bypassing the queue) to verify your email configuration is working end-to-end.</p>
-      <div class="form-group">
-        <label class="form-label"><i class="fas fa-envelope" style="color:#6366f1"></i> Send test to</label>
-        <input type="email" class="form-input" id="test-email-to" placeholder="e.g. yourname@gmail.com" autocomplete="email">
+  <form id="form-compose" onsubmit="handleSendComposed(event)">
+    <input type="hidden" id="compose-draft-id">
+    <input type="hidden" id="compose-thread-id">
+    <input type="hidden" id="compose-reply-to-id">
+
+    <div class="compose-body">
+      <!-- To field -->
+      <div class="compose-field-row">
+        <span class="compose-field-label">To</span>
+        <input type="email" class="compose-field-input" id="compose-to" required placeholder="recipient@fudportal.edu.ng" oninput="scheduleDraftSave()">
+        <span style="font-size:0.75rem;color:var(--txt-muted);cursor:pointer;margin-right:6px" onclick="toggleCcBcc()">Cc/Bcc</span>
       </div>
-      <div id="send-test-result" style="display:none;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600"></div>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button type="button" class="btn btn-secondary" onclick="closeSendTestModal()">Cancel</button>
-        <button type="button" class="btn btn-primary" id="btn-do-send-test" onclick="sendTestEmail()">
-          <i class="fas fa-paper-plane"></i> Send Test
+
+      <!-- CC & BCC fields (Optional) -->
+      <div id="compose-cc-row" class="compose-field-row hidden">
+        <span class="compose-field-label">Cc</span>
+        <input type="text" class="compose-field-input" id="compose-cc" placeholder="cc@fudportal.edu.ng" oninput="scheduleDraftSave()">
+      </div>
+      <div id="compose-bcc-row" class="compose-field-row hidden">
+        <span class="compose-field-label">Bcc</span>
+        <input type="text" class="compose-field-input" id="compose-bcc" placeholder="bcc@fudportal.edu.ng" oninput="scheduleDraftSave()">
+      </div>
+
+      <!-- Subject field -->
+      <div class="compose-field-row">
+        <span class="compose-field-label">Subject</span>
+        <input type="text" class="compose-field-input" id="compose-subject" required placeholder="Subject line..." oninput="scheduleDraftSave()">
+      </div>
+
+      <!-- Formatting Toolbar -->
+      <div class="compose-toolbar">
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('bold')" title="Bold"><i class="fas fa-bold"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('italic')" title="Italic"><i class="fas fa-italic"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('underline')" title="Underline"><i class="fas fa-underline"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('insertUnorderedList')" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('insertOrderedList')" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('createLink', prompt('Enter URL:'))" title="Link"><i class="fas fa-link"></i></button>
+        <button type="button" class="compose-tool-btn" onclick="formatDoc('removeFormat')" title="Clear formatting"><i class="fas fa-remove-format"></i></button>
+      </div>
+
+      <!-- Rich HTML Editor -->
+      <div class="compose-editor" id="compose-editor" contenteditable="true" placeholder="Write your message here..." oninput="scheduleDraftSave()"></div>
+
+      <!-- Attachments Strip -->
+      <div id="compose-attachments-strip" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    </div>
+
+    <div class="compose-footer">
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button type="submit" class="btn btn-primary btn-sm" id="btn-compose-send">
+          <i class="fas fa-paper-plane"></i> Send
+        </button>
+        <label class="mail-action-btn" style="cursor:pointer" title="Attach file">
+          <i class="fas fa-paperclip"></i>
+          <input type="file" id="compose-file-input" style="display:none" onchange="handleAttachmentUpload(event)">
+        </label>
+        <span id="compose-draft-status" style="font-size:0.75rem;color:var(--txt-muted)"></span>
+      </div>
+
+      <div>
+        <button type="button" class="mail-action-btn" onclick="discardDraft()" title="Discard Draft">
+          <i class="fas fa-trash"></i>
         </button>
       </div>
     </div>
+  </form>
+</div>
+
+<!-- ════════════════════ ADMIN OPERATIONS & QUEUE MODAL ════════════════════ -->
+<div class="modal hidden" id="modal-admin-operations">
+  <div class="modal-card" style="max-width:850px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-server" style="color:var(--clr-primary);margin-right:6px"></i> Email Operations & Delivery Queue</div>
+      <button class="modal-close" onclick="hideModal('modal-admin-operations')">&times;</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:1.25rem;max-height:75vh;overflow-y:auto">
+      
+      <!-- Stats & Provider Connectivity -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:0.75rem">
+        <div class="admin-op-card" style="margin:0">
+          <div style="font-size:0.72rem;color:var(--txt-muted);text-transform:uppercase">Email Provider</div>
+          <div id="op-provider-name" style="font-weight:800;font-size:1.1rem;color:var(--clr-primary);margin-top:2px">Brevo API</div>
+          <div id="op-provider-status" style="font-size:0.78rem;color:var(--clr-success);margin-top:2px"><i class="fas fa-check-circle"></i> Connected</div>
+        </div>
+        <div class="admin-op-card" style="margin:0">
+          <div style="font-size:0.72rem;color:var(--txt-muted);text-transform:uppercase">Pending in Queue</div>
+          <div id="op-queue-pending" style="font-weight:800;font-size:1.1rem;color:var(--clr-warning);margin-top:2px">0</div>
+        </div>
+        <div class="admin-op-card" style="margin:0">
+          <div style="font-size:0.72rem;color:var(--txt-muted);text-transform:uppercase">Total Sent</div>
+          <div id="op-queue-sent" style="font-weight:800;font-size:1.1rem;color:var(--clr-success);margin-top:2px">0</div>
+        </div>
+        <div class="admin-op-card" style="margin:0">
+          <div style="font-size:0.72rem;color:var(--txt-muted);text-transform:uppercase">Failed / Retried</div>
+          <div id="op-queue-failed" style="font-weight:800;font-size:1.1rem;color:var(--clr-danger);margin-top:2px">0</div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="admin-op-card">
+        <div style="font-size:0.95rem;font-weight:700;color:var(--txt-100);margin-bottom:0.75rem">Quick Diagnostic & Broadcast Tools</div>
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="verifyConnectivity()">
+            <i class="fas fa-plug"></i> Verify Connection
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="processQueueNow()">
+            <i class="fas fa-rotate"></i> Flush Queue Now
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="retryAllFailed()">
+            <i class="fas fa-redo"></i> Retry All Failed
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openTestEmailModal()">
+            <i class="fas fa-vial"></i> Send Live Test Email
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Queue Table -->
+      <div class="admin-op-card" style="padding:0;overflow:hidden">
+        <div style="padding:0.85rem 1.25rem;border-bottom:1px solid var(--mail-border);display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700;font-size:0.92rem;color:var(--txt-100)">Delivery Queue Log</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadQueueLogs()"><i class="fas fa-sync"></i> Refresh</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left">
+            <thead>
+              <tr style="background:rgba(255,255,255,.02);border-bottom:1px solid var(--mail-border)">
+                <th style="padding:8px 12px;color:var(--txt-muted)">Job #</th>
+                <th style="padding:8px 12px;color:var(--txt-muted)">To</th>
+                <th style="padding:8px 12px;color:var(--txt-muted)">Subject</th>
+                <th style="padding:8px 12px;color:var(--txt-muted)">Status</th>
+                <th style="padding:8px 12px;color:var(--txt-muted)">Action</th>
+              </tr>
+            </thead>
+            <tbody id="op-queue-tbody">
+              <tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--txt-muted)">Loading queue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="hideModal('modal-admin-operations')">Close</button>
+    </div>
   </div>
 </div>
 
-<script src="js/api.js?v=20260809" defer></script>
+<script src="js/api.js"></script>
 <script>
-'use strict';
-// ── Auth guard + page initialization (redeploy 1) ──
-document.addEventListener('DOMContentLoaded', async () => {
-  if (!Auth.requireAuth()) return;
-  if (!Auth.requireRole(['admin','superadmin','staff'])) return;
-
-  initSidebar();
-  renderSidebarUser(); // renders from localStorage immediately
-
-  // FIX: Fetch fresh profile so admin name/avatar is always correct
-  try {
-    const meRes = await API.getMe();
-    if (meRes?.data) {
-      // Merge fresh profile into stored user object and re-render sidebar
-      const stored = Auth.getUser() || {};
-      const fresh = { ...stored, ...meRes.data };
-      localStorage.setItem('fud_user', JSON.stringify(fresh));
-      renderSidebarUser();
-    }
-  } catch { /* non-fatal — sidebar already rendered from cache */ }
-
-  updateUnreadBadge();
-  await loadStats();
-  await loadQueue();
-  renderTemplates();
-
-  // FIX: Wire logout button (was missing in email.html)
-  const logoutBtn = document.getElementById('btn-logout');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
-      try { await API.logout(Auth.getRefresh()); } catch {}
-      Auth.clear();
-      location.href = 'index.html';
-    });
-  }
-
-  // FIX: Wire target-pills listener inside DOMContentLoaded (was at parse time)
-  document.getElementById('target-pills')?.addEventListener('click', e => {
-    const pill = e.target.closest('[data-val]');
-    if (!pill) return;
-    document.querySelectorAll('.target-pill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
-    const val = pill.dataset.val;
-    document.getElementById('compose-target').value = val;
-    const customWrap = document.getElementById('custom-recipients-wrap');
-    customWrap.classList.toggle('hidden', val !== 'custom');
-  });
-
-  // FIX: Wire compose-form submit inside DOMContentLoaded (was at parse time)
-  document.getElementById('compose-form')?.addEventListener('submit', async e => {
-    e.preventDefault();
-    const subject  = document.getElementById('compose-subject').value.trim();
-    const body     = document.getElementById('compose-body').innerHTML.trim();
-    const target   = document.getElementById('compose-target').value;
-    const category = document.getElementById('compose-category').value;
-    const ctaText  = document.getElementById('compose-cta-text').value.trim();
-    const ctaUrl   = document.getElementById('compose-cta-url').value.trim();
-
-    if (!subject) { Toast.warning('Subject is required'); return; }
-    if (!body || body === '<br>') { Toast.warning('Message body is required'); return; }
-
-    const progress  = document.getElementById('send-progress');
-    const bar       = document.getElementById('send-bar');
-    const btnSend   = document.getElementById('btn-send');
-    const statusTxt = document.getElementById('send-progress-text');
-
-    progress.classList.add('show');
-    bar.style.width = '20%';
-    statusTxt.textContent = 'Queuing emails…';
-    btnSend.disabled = true;
-
-    try {
-      const payload = { subject, message_html: body, target, category };
-      if (ctaText) payload.cta_text = ctaText;
-      if (ctaUrl)  payload.cta_url  = ctaUrl;
-      if (target === 'custom') {
-        const emails = document.getElementById('custom-emails').value.split(',').map(e => e.trim()).filter(Boolean);
-        if (!emails.length) { Toast.warning('Enter at least one email address'); btnSend.disabled = false; progress.classList.remove('show'); return; }
-        payload.target       = 'custom';
-        payload.custom_emails = emails;
-      }
-
-      bar.style.width = '60%';
-      const r = await API.post('/email/send', payload);
-      bar.style.width = '100%';
-      statusTxt.textContent = `✅ ${r.data.queued} email(s) queued!`;
-      Toast.success(`${r.data.queued} email(s) queued for delivery`);
-
-      setTimeout(() => {
-        progress.classList.remove('show');
-        bar.style.width = '0';
-        resetCompose();
-        showTab('tab-queue');
-        loadQueue(); loadStats();
-      }, 1800);
-
-    } catch(err) {
-      bar.style.width = '0';
-      statusTxt.textContent = '';
-      progress.classList.remove('show');
-      Toast.error(err.message || 'Send failed');
-    } finally {
-      btnSend.disabled = false;
-    }
-  });
-
-  // Visibility-aware auto-refresh polling (30s)
-  let pollInterval = null;
-  function startPolling() {
-    if (pollInterval) return;
-    pollInterval = setInterval(() => {
-      if (document.visibilityState !== 'hidden') {
-        loadStats();
-        if (document.getElementById('tab-queue')?.classList.contains('active')) loadQueue();
-      }
-    }, 30000);
-  }
-  function stopPolling() {
-    if (pollInterval) {
-      clearInterval(pollInterval);
-      pollInterval = null;
-    }
-  }
-
-  startPolling();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      loadStats();
-      if (document.getElementById('tab-queue')?.classList.contains('active')) loadQueue();
-      startPolling();
-    } else {
-      stopPolling();
-    }
-  });
-});
-
-// ── Templates list ─────────────────────────────────────────────────
-const TEMPLATES = [
-  { key:'welcome',          icon:'🎉', name:'Welcome Email',       desc:'Sent on student/admin registration' },
-  { key:'password_reset',   icon:'🔐', name:'Password Reset',      desc:'Sent when user requests password reset' },
-  { key:'exam',             icon:'📝', name:'Exam Notification',   desc:'Sent when an exam is published' },
-  { key:'result',           icon:'📊', name:'Result (Pass)',        desc:'Exam result – student passed' },
-  { key:'result_fail',      icon:'😔', name:'Result (Fail)',        desc:'Exam result – student failed' },
-  { key:'announcement',     icon:'📢', name:'Announcement',        desc:'General bulk announcement email' },
-  { key:'password_changed', icon:'🔒', name:'Password Changed',    desc:'Security notification after password change' },
-];
-
-function renderTemplates() {
-  const grid = document.getElementById('template-grid');
-  grid.innerHTML = TEMPLATES.map(t => `
-    <div class="template-card" onclick="previewTemplate('${t.key}','${t.name}')">
-      <div class="template-icon">${t.icon}</div>
-      <div class="template-name">${t.name}</div>
-      <div class="template-desc">${t.desc}</div>
-    </div>
-  `).join('');
-}
-
-// ── Load stats ────────────────────────────────────────────────────────
-async function loadStats() {
-  try {
-    const r = await API.get('/email/stats');
-    const s = r.data;
-    document.getElementById('stat-pending').textContent = s.pending ?? '0';
-    document.getElementById('stat-sent').textContent    = s.sent    ?? '0';
-    document.getElementById('stat-failed').textContent  = s.failed  ?? '0';
-    document.getElementById('stat-total').textContent   = s.total   ?? '0';
-    document.getElementById('pending-badge').textContent = s.pending || 0;
-
-    // Update email provider status banner based on real server response
-    const banner   = document.getElementById('smtp-banner');
-    const bannerTx = document.getElementById('smtp-banner-text');
-    if (banner && bannerTx) {
-      const provider = (s.smtp_provider || 'smtp').toLowerCase();
-      if (s.smtp_live) {
-        banner.className = 'smtp-status live';
-        if (provider === 'brevo') {
-          bannerTx.innerHTML = `<i class="fas fa-shield-alt"></i> Email service active &mdash; sending via <strong>Brevo API</strong>`;
-        } else if (provider === 'resend') {
-          bannerTx.innerHTML = `<i class="fas fa-shield-alt"></i> Email service active &mdash; sending via <strong>Resend API</strong>`;
-        } else if (provider === 'mailgun') {
-          bannerTx.innerHTML = `<i class="fas fa-shield-alt"></i> Email service active &mdash; sending via <strong>Mailgun</strong>`;
-        } else {
-          bannerTx.innerHTML = `<i class="fas fa-shield-alt"></i> Live SMTP active &mdash; sending via <strong>SMTP</strong> (${escHtml(s.smtp_user || 'configured account')})`;
-        }
-      } else {
-        banner.className = 'smtp-status ethereal';
-        if (provider === 'brevo') {
-          bannerTx.innerHTML = `<i class="fas fa-flask"></i> No Brevo API key configured &mdash; set <code>BREVO_API_KEY</code> in environment variables for real delivery.`;
-        } else if (provider === 'resend') {
-          bannerTx.innerHTML = `<i class="fas fa-flask"></i> No Resend API key configured &mdash; set <code>RESEND_API_KEY</code> in environment variables for real delivery.`;
-        } else if (provider === 'mailgun') {
-          bannerTx.innerHTML = `<i class="fas fa-flask"></i> No Mailgun credentials configured &mdash; set <code>MAILGUN_API_KEY</code> and <code>MAILGUN_DOMAIN</code> in environment variables.`;
-        } else {
-          bannerTx.innerHTML = `<i class="fas fa-flask"></i> No SMTP credentials configured &mdash; emails will fail until you set <code>EMAIL_USER</code> and <code>EMAIL_PASS</code>.`;
-        }
-      }
-    }
-  } catch(e) {
-    // Do NOT swallow this silently — show a non-blocking warning
-    console.error('[Email] Failed to load stats:', e);
-    document.getElementById('stat-pending').textContent = '!';
-    document.getElementById('stat-sent').textContent    = '!';
-    document.getElementById('stat-failed').textContent  = '!';
-    document.getElementById('stat-total').textContent   = '!';
-  }
-}
-
-// ── Queue ──────────────────────────────────────────────────────────
-let queuePage = 1;
-const queueLimit = 20;
+let currentFolder = 'inbox';
+let currentMessages = [];
+let selectedMessageIds = new Set();
+let currentViewingMessage = null;
 let searchTimer = null;
+let draftTimer = null;
+let currentAttachments = [];
 
-function debounceSearch() {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => { queuePage = 1; loadQueue(); }, 400);
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
 }
 
-async function loadQueue() {
-  const status  = document.getElementById('filter-status').value;
-  const type    = document.getElementById('filter-type').value;
-  const search  = document.getElementById('queue-search').value.trim();
-  const tbody   = document.getElementById('queue-tbody');
-  tbody.innerHTML = '<tr><td colspan="7" class="queue-empty"><i class="fas fa-spinner fa-spin"></i> Loading…</td></tr>';
+function formatDateDisplay(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  if (isToday) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  const isThisYear = d.getFullYear() === now.getFullYear();
+  if (isThisYear) {
+    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+  return d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// ── FOLDER NAVIGATION ───────────────────────────────────────────────────────
+function selectFolder(folder) {
+  currentFolder = folder;
+  document.querySelectorAll('.mail-folder-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-folder') === folder);
+  });
+  backToList();
+  loadMessages();
+  if (window.innerWidth <= 768) {
+    document.getElementById('mail-sidebar').classList.remove('mobile-open');
+  }
+}
+
+function toggleMailSidebar() {
+  document.getElementById('mail-sidebar').classList.toggle('mobile-open');
+}
+
+function debounceMailSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadMessages, 300);
+}
+
+function refreshMessages() {
+  const icon = document.getElementById('refresh-icon');
+  if (icon) icon.classList.add('fa-spin');
+  loadWorkspaceStats();
+  loadMessages().finally(() => {
+    if (icon) setTimeout(() => icon.classList.remove('fa-spin'), 400);
+  });
+}
+
+// ── LOAD STATS & MESSAGES ───────────────────────────────────────────────────
+async function loadWorkspaceStats() {
+  try {
+    const res = await API.getEmailWorkspaceStats();
+    const data = res?.data;
+    if (!data) return;
+
+    const counts = data.counts || {};
+    const setBadge = (id, count) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) {
+        el.textContent = count;
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    };
+
+    setBadge('badge-inbox', counts.inbox?.unread);
+    setBadge('badge-starred', counts.starred?.total);
+    setBadge('badge-drafts', counts.drafts?.total);
+    setBadge('badge-trash', counts.trash?.total);
+
+    // Update Admin Operations modal metrics
+    const pName = document.getElementById('op-provider-name');
+    const pStatus = document.getElementById('op-provider-status');
+    if (pName && data.provider_status) {
+      pName.textContent = data.provider_status.provider ? data.provider_status.provider.toUpperCase() : 'SMTP';
+      pStatus.innerHTML = data.provider_status.is_live ? '<i class="fas fa-check-circle" style="color:#22c55e"></i> Connected' : '<i class="fas fa-times-circle" style="color:#ef4444"></i> Offline';
+    }
+    if (data.queue) {
+      const qp = document.getElementById('op-queue-pending');
+      const qs = document.getElementById('op-queue-sent');
+      const qf = document.getElementById('op-queue-failed');
+      if (qp) qp.textContent = data.queue.pending || 0;
+      if (qs) qs.textContent = data.queue.sent || 0;
+      if (qf) qf.textContent = data.queue.failed || 0;
+    }
+  } catch (err) {
+    console.warn('[Mail] Failed to load workspace stats:', err.message);
+  }
+}
+
+// ── SAFE HTML & URL HELPERS ────────────────────────────────────────────────
+const PURIFY_CONFIG = {
+  ALLOWED_TAGS: ['p','br','div','span','a','b','i','u','strong','em','h1','h2','h3','h4','h5','h6','ul','ol','li','table','thead','tbody','tr','th','td','img','blockquote','pre','code','hr','sub','sup','small','dl','dt','dd','figure','figcaption','abbr','cite','mark'],
+  ALLOWED_ATTR: ['href','src','alt','title','style','class','width','height','colspan','rowspan','target','rel'],
+  FORBID_TAGS: ['script','iframe','object','embed','form','input','textarea','select','button','style','link','meta','base','applet'],
+  FORBID_ATTR: ['onerror','onload','onclick','onmouseover','onfocus','onblur','onsubmit','onchange','oninput','onkeydown','onkeyup','onkeypress','onmousedown','onmouseup','onmousemove','onmouseout','ondblclick','oncontextmenu','ondrag','ondrop','onscroll','onwheel','ontouchstart','ontouchend','ontouchmove'],
+  ALLOW_DATA_ATTR: false,
+};
+
+/**
+ * Sanitize untrusted email HTML with DOMPurify.
+ * If DOMPurify is unavailable, render as escaped plain text (never regex-sanitized HTML).
+ */
+function sanitizeEmailHtml(rawHtml, fallbackText = '') {
+  if (!rawHtml) return esc(fallbackText || '');
+  if (typeof DOMPurify !== 'undefined') {
+    return DOMPurify.sanitize(String(rawHtml), PURIFY_CONFIG);
+  }
+  const plain = fallbackText || String(rawHtml).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  return `<pre style="white-space:pre-wrap;font-family:inherit;margin:0">${esc(plain)}</pre>`;
+}
+
+/** Validate attachment URLs before rendering as links. */
+function isSafeAttachmentUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  if (url.startsWith('/api/email/attachments/')) return true;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.protocol === 'https:' && parsed.origin === window.location.origin;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function downloadEmailAttachment(e, url, filename) {
+  if (!isSafeAttachmentUrl(url)) {
+    e.preventDefault();
+    Toast.error('Invalid attachment URL');
+    return;
+  }
+  if (url.startsWith('/api/email/attachments/')) {
+    e.preventDefault();
+    try {
+      const token = Auth.getToken();
+      const resp = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (!resp.ok) throw new Error('Download failed');
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename || 'attachment';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+    } catch (err) {
+      Toast.error(err.message || 'Failed to download attachment');
+    }
+  }
+}
+
+let latestLoadToken = 0;
+
+async function loadMessages() {
+  const myToken = ++latestLoadToken;
+  const container = document.getElementById('mail-list-view');
+  const search = document.getElementById('mail-search').value.trim();
+
+  container.innerHTML = `
+    <div style="text-align:center;padding:4rem 1rem;color:var(--txt-muted)">
+      <i class="fas fa-spinner fa-spin fa-2x"></i>
+      <p style="margin-top:0.75rem">Loading emails...</p>
+    </div>`;
+
+  selectedMessageIds.clear();
+  updateBatchToolbar();
 
   try {
-    const params = { page: queuePage, limit: queueLimit };
-    if (status) params.status = status;
-    if (type)   params.type   = type;
-    if (search) params.search = search;
+    const res = await API.getEmailMessages({ folder: currentFolder, search, limit: 100 });
+    if (myToken !== latestLoadToken) return;
+    currentMessages = res?.data?.rows || [];
 
-    const r    = await API.get('/email/queue?' + new URLSearchParams(params));
-    const data = r.data;
+    if (!currentMessages.length) {
+      let emptyTitle = 'No emails in ' + currentFolder;
+      let emptySubtitle = 'Messages will appear here as they arrive.';
 
-    if (!data.rows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="queue-empty"><i class="fas fa-inbox"></i><br>No emails found.</td></tr>';
-      document.getElementById('queue-pagination').innerHTML = '';
+      if (currentFolder === 'inbox') {
+        emptyTitle = 'Your Inbox is Clear';
+        emptySubtitle = 'Internal portal notices & communications are stored here. External inbound email sync (IMAP / Inbound Webhook) is ready to be connected.';
+      } else if (currentFolder === 'sent') {
+        emptyTitle = 'No Sent Emails';
+        emptySubtitle = 'Emails you compose and send will be archived here.';
+      } else if (currentFolder === 'drafts') {
+        emptyTitle = 'No Drafts Saved';
+        emptySubtitle = 'Unsent emails you work on will be saved here.';
+      }
+
+      container.innerHTML = `
+        <div style="text-align:center;padding:5rem 1.5rem">
+          <div style="font-size:3rem;margin-bottom:0.75rem;opacity:0.6">📬</div>
+          <h3 style="font-size:1.15rem;font-weight:700;color:var(--txt-100);margin-bottom:0.35rem">${esc(emptyTitle)}</h3>
+          <p style="font-size:0.88rem;color:var(--txt-muted);max-width:440px;margin:0 auto">${esc(emptySubtitle)}</p>
+        </div>`;
       return;
     }
 
-    tbody.innerHTML = data.rows.map(row => `
-      <tr>
-        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${row.to_address}">${row.to_address}</td>
-        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${row.subject}">${escHtml(row.subject)}</td>
-        <td><span class="badge badge-info" style="font-size:11px">${row.type}</span></td>
-        <td><span class="badge-status badge-${row.status}">
-          <i class="fas fa-${row.status==='sent'?'check':row.status==='failed'?'times':row.status==='sending'?'spinner fa-spin':'clock'}"></i>
-          ${row.status}
-        </span></td>
-        <td style="text-align:center">${row.retry_count}/${row.max_retries}</td>
-        <td>${row.sent_at ? timeAgo(row.sent_at) : '—'}</td>
-        <td>
-          <div style="display:flex;gap:4px">
-            <button class="btn-icon btn-view"   onclick="viewJob(${row.id})"   title="Details"><i class="fas fa-eye"></i></button>
-            ${row.status==='failed'?`<button class="btn-icon btn-retry" onclick="retryJob(${row.id})" title="Retry"><i class="fas fa-redo"></i></button>`:''}
+    container.innerHTML = currentMessages.map(m => {
+      const isUnread = !m.is_read;
+      const isStarred = Boolean(m.is_starred);
+      const senderText = currentFolder === 'sent' ? `To: ${m.to_address}` : (m.from_name || m.from_address);
+
+      return `
+        <div class="mail-row ${isUnread ? 'unread' : ''}" id="row-${m.id}" onclick="handleRowClick(event, ${m.id})">
+          <input type="checkbox" class="mail-check" value="${m.id}" onclick="toggleSelectMessage(event, ${m.id})">
+          <i class="fas fa-star mail-star ${isStarred ? 'starred' : ''}" onclick="handleToggleStar(event, ${m.id})"></i>
+          
+          <div class="mail-sender">${esc(senderText)}</div>
+          
+          <div class="mail-content-preview">
+            <span class="mail-subject">${esc(m.subject || '(No Subject)')}</span>
+            <span class="mail-snippet">— ${esc(m.snippet || '')}</span>
           </div>
+
+          ${m.has_attachments ? '<i class="fas fa-paperclip mail-attach-icon"></i>' : ''}
+          <div class="mail-date">${formatDateDisplay(m.created_at || m.sent_at)}</div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:3rem 1rem;color:var(--clr-danger)">
+        <i class="fas fa-exclamation-triangle fa-2x"></i>
+        <p style="margin-top:0.5rem">Failed to load emails: ${esc(err.message)}</p>
+      </div>`;
+  }
+}
+
+// ── ROW SELECTION & BATCH ACTIONS ──────────────────────────────────────────
+function toggleSelectMessage(e, id) {
+  e.stopPropagation();
+  if (selectedMessageIds.has(id)) selectedMessageIds.delete(id);
+  else selectedMessageIds.add(id);
+  updateBatchToolbar();
+}
+
+function updateBatchToolbar() {
+  const count = selectedMessageIds.size;
+  const show = count > 0;
+  ['btn-batch-read', 'btn-batch-unread', 'btn-batch-star', 'btn-batch-trash'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? 'inline-flex' : 'none';
+  });
+
+  const btnRestore = document.getElementById('btn-batch-restore');
+  const btnDelete = document.getElementById('btn-batch-delete');
+  if (btnRestore) btnRestore.style.display = show && currentFolder === 'trash' ? 'inline-flex' : 'none';
+  if (btnDelete) btnDelete.style.display = show && currentFolder === 'trash' ? 'inline-flex' : 'none';
+}
+
+async function handleBatchAction(action) {
+  const ids = Array.from(selectedMessageIds);
+  if (!ids.length) return;
+
+  try {
+    await API.batchEmailAction(ids, action);
+    Toast.success(`Updated ${ids.length} message(s)`);
+    selectedMessageIds.clear();
+    updateBatchToolbar();
+    loadWorkspaceStats();
+    loadMessages();
+  } catch (err) {
+    Toast.error(err.message || 'Batch action failed');
+  }
+}
+
+async function handleToggleStar(e, id) {
+  e.stopPropagation();
+  const starEl = e.target;
+  const isNowStarred = !starEl.classList.contains('starred');
+  starEl.classList.toggle('starred', isNowStarred);
+
+  try {
+    await API.toggleEmailStar(id, isNowStarred);
+    loadWorkspaceStats();
+  } catch (err) {
+    starEl.classList.toggle('starred', !isNowStarred);
+    Toast.error('Failed to update star');
+  }
+}
+
+// ── READING PANE VIEW ──────────────────────────────────────────────────────
+function handleRowClick(e, id) {
+  if (e.target.tagName === 'INPUT' || e.target.classList.contains('mail-star')) return;
+  openMessageDetail(id);
+}
+
+async function openMessageDetail(id) {
+  const msg = currentMessages.find(m => m.id === id);
+  if (currentFolder === 'drafts' && msg) {
+    openComposeWithDraft(msg);
+    return;
+  }
+
+  currentViewingMessage = msg;
+  document.getElementById('mail-list-view').classList.add('hidden');
+  document.getElementById('mail-detail-view').classList.remove('hidden');
+
+  try {
+    const res = await API.getEmailMessage(id, { auto_read: true });
+    const fullMsg = res?.data || msg;
+    currentViewingMessage = fullMsg;
+
+    document.getElementById('detail-subject').textContent = fullMsg.subject || '(No Subject)';
+    document.getElementById('detail-avatar').textContent = (fullMsg.from_name || fullMsg.from_address || 'P')[0].toUpperCase();
+    document.getElementById('detail-from-name').textContent = fullMsg.from_name || fullMsg.from_address;
+    document.getElementById('detail-from-email').textContent = `<${fullMsg.from_address}>`;
+    document.getElementById('detail-to-line').textContent = `to: ${fullMsg.to_address}`;
+    document.getElementById('detail-date').textContent = new Date(fullMsg.created_at || fullMsg.sent_at).toLocaleString();
+    
+    // Body rendering — DOMPurify sanitization; plain text fallback if unavailable
+    const bodyEl = document.getElementById('detail-body');
+    if (fullMsg.html_body) {
+      if (typeof DOMPurify !== 'undefined') {
+        bodyEl.innerHTML = sanitizeEmailHtml(fullMsg.html_body, fullMsg.text_body || '');
+      } else {
+        bodyEl.textContent = fullMsg.text_body || fullMsg.html_body.replace(/<[^>]+>/g, ' ').trim();
+      }
+    } else {
+      bodyEl.textContent = fullMsg.text_body || '';
+    }
+
+    // Attachments
+    const attachContainer = document.getElementById('detail-attachments-container');
+    const attachList = document.getElementById('detail-attachments-list');
+    if (fullMsg.attachments && fullMsg.attachments.length) {
+      attachContainer.classList.remove('hidden');
+      attachList.innerHTML = fullMsg.attachments.map(a => {
+        const name = a.originalname || a.name || a.filename || 'Attachment';
+        const safeUrl = isSafeAttachmentUrl(a.url) ? a.url : '';
+        if (!safeUrl) {
+          return `<span class="mail-attach-pill"><i class="fas fa-file"></i> ${esc(name)} <span style="font-size:0.72rem;opacity:0.7">(${Math.round((a.size || 0)/1024)} KB)</span></span>`;
+        }
+        // SECURITY FIX: Never interpolate URL/filename into onclick JS strings.
+        // Use data-* attributes + addEventListener (set after DOM insertion).
+        return `
+          <a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer" class="mail-attach-pill email-attach-dl" data-url="${esc(safeUrl)}" data-name="${esc(name)}" download="${esc(name)}">
+            <i class="fas fa-file"></i> <span class="attach-name"></span>
+            <span style="font-size:0.72rem;opacity:0.7">(${Math.round((a.size || 0)/1024)} KB)</span>
+          </a>
+        `;
+      }).join('');
+      // Set filenames via textContent (safe) and wire up click handlers
+      attachList.querySelectorAll('.email-attach-dl').forEach(el => {
+        // Use textContent so filename is never parsed as HTML
+        el.querySelector('.attach-name').textContent = el.dataset.name || 'Attachment';
+        el.addEventListener('click', function(e) {
+          downloadEmailAttachment(e, this.dataset.url, this.dataset.name);
+        });
+      });
+    } else {
+      attachContainer.classList.add('hidden');
+    }
+
+    // Update Star button
+    const starBtn = document.getElementById('btn-detail-star');
+    if (starBtn) {
+      starBtn.style.color = fullMsg.is_starred ? 'var(--mail-starred-color)' : '';
+    }
+
+    loadWorkspaceStats();
+  } catch (err) {
+    Toast.error(err.message || 'Failed to load message');
+  }
+}
+
+function backToList() {
+  document.getElementById('mail-detail-view').classList.add('hidden');
+  document.getElementById('mail-list-view').classList.remove('hidden');
+  currentViewingMessage = null;
+}
+
+async function toggleDetailStar() {
+  if (!currentViewingMessage) return;
+  const isNow = !currentViewingMessage.is_starred;
+  try {
+    await API.toggleEmailStar(currentViewingMessage.id, isNow);
+    currentViewingMessage.is_starred = isNow;
+    document.getElementById('btn-detail-star').style.color = isNow ? 'var(--mail-starred-color)' : '';
+    loadWorkspaceStats();
+  } catch (err) {
+    Toast.error('Failed to star email');
+  }
+}
+
+async function trashDetailMessage() {
+  if (!currentViewingMessage) return;
+  try {
+    await API.trashEmailMessage(currentViewingMessage.id);
+    Toast.success('Moved to Trash');
+    backToList();
+    loadWorkspaceStats();
+    loadMessages();
+  } catch (err) {
+    Toast.error(err.message || 'Failed to trash email');
+  }
+}
+
+function replyCurrentMessage() {
+  if (!currentViewingMessage) return;
+  openCompose();
+  const origSubj = currentViewingMessage.subject || '(No Subject)';
+  document.getElementById('compose-to').value = currentViewingMessage.from_address || '';
+  document.getElementById('compose-subject').value = origSubj.startsWith('Re:') ? origSubj : `Re: ${origSubj}`;
+  document.getElementById('compose-thread-id').value = currentViewingMessage.thread_id || '';
+  document.getElementById('compose-reply-to-id').value = currentViewingMessage.id;
+  const replyBody = currentViewingMessage.html_body
+    ? sanitizeEmailHtml(currentViewingMessage.html_body, currentViewingMessage.text_body || '')
+    : esc(currentViewingMessage.text_body || '');
+  document.getElementById('compose-editor').innerHTML = `<br><br><hr><p style="color:#94a3b8">On ${new Date(currentViewingMessage.created_at).toLocaleString()}, ${esc(currentViewingMessage.from_name || currentViewingMessage.from_address || '')} wrote:</p><blockquote>${replyBody}</blockquote>`;
+}
+
+function forwardCurrentMessage() {
+  if (!currentViewingMessage) return;
+  openCompose();
+  const origSubj = currentViewingMessage.subject || '(No Subject)';
+  document.getElementById('compose-to').value = '';
+  document.getElementById('compose-subject').value = origSubj.startsWith('Fwd:') ? origSubj : `Fwd: ${origSubj}`;
+  const fwdBody = currentViewingMessage.html_body
+    ? sanitizeEmailHtml(currentViewingMessage.html_body, currentViewingMessage.text_body || '')
+    : esc(currentViewingMessage.text_body || '');
+  document.getElementById('compose-editor').innerHTML = `<br><br><hr><p style="color:#94a3b8">---------- Forwarded message ---------<br>From: ${esc(currentViewingMessage.from_name || '')} &lt;${esc(currentViewingMessage.from_address || '')}&gt;<br>Subject: ${esc(origSubj)}</p>${fwdBody}`;
+}
+
+function printEmail() {
+  window.print();
+}
+
+// ── COMPOSE & DRAFTS ───────────────────────────────────────────────────────
+function openCompose() {
+  document.getElementById('form-compose').reset();
+  document.getElementById('compose-draft-id').value = '';
+  document.getElementById('compose-thread-id').value = '';
+  document.getElementById('compose-reply-to-id').value = '';
+  document.getElementById('compose-editor').innerHTML = '';
+  document.getElementById('compose-draft-status').textContent = '';
+  document.getElementById('compose-cc-row').classList.add('hidden');
+  document.getElementById('compose-bcc-row').classList.add('hidden');
+  currentAttachments = [];
+  renderComposeAttachments();
+
+  const dock = document.getElementById('compose-dock');
+  dock.classList.remove('hidden', 'minimized');
+}
+
+function openComposeWithDraft(draft) {
+  openCompose();
+  document.getElementById('compose-draft-id').value = draft.id;
+  document.getElementById('compose-to').value = draft.to_address || '';
+  document.getElementById('compose-cc').value = draft.cc || '';
+  document.getElementById('compose-bcc').value = draft.bcc || '';
+  if (draft.cc) document.getElementById('compose-cc-row').classList.remove('hidden');
+  if (draft.bcc) document.getElementById('compose-bcc-row').classList.remove('hidden');
+  document.getElementById('compose-subject').value = draft.subject || '';
+  document.getElementById('compose-editor').innerHTML = draft.html_body
+    ? sanitizeEmailHtml(draft.html_body, draft.text_body || '')
+    : esc(draft.text_body || '');
+  currentAttachments = draft.attachments || [];
+  renderComposeAttachments();
+}
+
+function toggleCcBcc() {
+  document.getElementById('compose-cc-row').classList.toggle('hidden');
+  document.getElementById('compose-bcc-row').classList.toggle('hidden');
+}
+
+function toggleComposeMinimize(e) {
+  if (e) e.stopPropagation();
+  document.getElementById('compose-dock').classList.toggle('minimized');
+}
+
+function toggleComposeMaximize(e) {
+  if (e) e.stopPropagation();
+  document.getElementById('compose-dock').classList.toggle('maximized');
+}
+
+function closeCompose() {
+  document.getElementById('compose-dock').classList.add('hidden');
+}
+
+function formatDoc(cmd, val = null) {
+  document.execCommand(cmd, false, val);
+}
+
+function scheduleDraftSave() {
+  clearTimeout(draftTimer);
+  document.getElementById('compose-draft-status').textContent = 'Saving draft...';
+  draftTimer = setTimeout(autoSaveDraft, 2000);
+}
+
+async function autoSaveDraft() {
+  const to = document.getElementById('compose-to').value.trim();
+  const cc = document.getElementById('compose-cc').value.trim();
+  const bcc = document.getElementById('compose-bcc').value.trim();
+  const subject = document.getElementById('compose-subject').value.trim();
+  const html_body = document.getElementById('compose-editor').innerHTML;
+  const draft_id = document.getElementById('compose-draft-id').value;
+
+  if (!to && !cc && !bcc && !subject && !html_body) {
+    document.getElementById('compose-draft-status').textContent = '';
+    return;
+  }
+
+  try {
+    const res = await API.saveEmailDraft({
+      id: draft_id || undefined,
+      to,
+      cc,
+      bcc,
+      subject,
+      html_body,
+      attachments: currentAttachments,
+    });
+    if (res?.data?.draftId) {
+      document.getElementById('compose-draft-id').value = res.data.draftId;
+      document.getElementById('compose-draft-status').textContent = 'Draft saved';
+      loadWorkspaceStats();
+    }
+  } catch (err) {
+    document.getElementById('compose-draft-status').textContent = 'Draft save failed';
+  }
+}
+
+async function discardDraft() {
+  const draftId = document.getElementById('compose-draft-id').value;
+  if (draftId) {
+    try { await API.deleteEmailDraft(draftId); } catch (_) {}
+  }
+  closeCompose();
+  loadWorkspaceStats();
+  if (currentFolder === 'drafts') loadMessages();
+}
+
+async function handleAttachmentUpload(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  try {
+    Toast.info('Uploading attachment...');
+    const res = await API.uploadEmailAttachment(file);
+    if (res?.data) {
+      currentAttachments.push(res.data);
+      renderComposeAttachments();
+      Toast.success('Attachment added');
+      scheduleDraftSave();
+    }
+  } catch (err) {
+    Toast.error(err.message || 'Attachment upload failed');
+  } finally {
+    e.target.value = '';
+  }
+}
+
+function renderComposeAttachments() {
+  const strip = document.getElementById('compose-attachments-strip');
+  strip.innerHTML = currentAttachments.map((a, i) => `
+    <span class="mail-attach-pill">
+      <i class="fas fa-file"></i> ${esc(a.originalname || a.filename)}
+      <i class="fas fa-times" style="cursor:pointer;margin-left:4px" onclick="removeAttachment(${i})"></i>
+    </span>
+  `).join('');
+}
+
+function removeAttachment(idx) {
+  currentAttachments.splice(idx, 1);
+  renderComposeAttachments();
+  scheduleDraftSave();
+}
+
+async function handleSendComposed(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-compose-send');
+  const to = document.getElementById('compose-to').value.trim();
+  const cc = document.getElementById('compose-cc').value.trim();
+  const bcc = document.getElementById('compose-bcc').value.trim();
+  const subject = document.getElementById('compose-subject').value.trim();
+  const html_body = document.getElementById('compose-editor').innerHTML;
+  const draft_id = document.getElementById('compose-draft-id').value;
+  const thread_id = document.getElementById('compose-thread-id').value;
+  const reply_to_id = document.getElementById('compose-reply-to-id').value;
+
+  if (!to) { Toast.warning('Please enter a recipient address'); return; }
+  if (!subject) { Toast.warning('Please enter an email subject'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+  try {
+    const res = await API.sendComposedEmail({
+      to,
+      cc: cc || undefined,
+      bcc: bcc || undefined,
+      subject,
+      html_body,
+      attachments: currentAttachments,
+      draft_id: draft_id ? +draft_id : undefined,
+      thread_id: thread_id || undefined,
+      reply_to_id: reply_to_id ? +reply_to_id : undefined,
+    });
+
+    closeCompose();
+    if (res?.data?.status === 'queued') {
+      Toast.warning(res?.data?.warning || 'Email queued for background delivery');
+    } else {
+      Toast.success('Email sent successfully!');
+    }
+    loadWorkspaceStats();
+    if (currentFolder === 'sent' || currentFolder === 'drafts') {
+      loadMessages();
+    }
+  } catch (err) {
+    Toast.error(err.message || 'Failed to send email');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
+  }
+}
+
+// ── ADMIN OPERATIONS MODAL (Preserved features) ────────────────────────────
+function openAdminOperationsModal() {
+  loadWorkspaceStats();
+  loadQueueLogs();
+  showModal('modal-admin-operations');
+}
+
+async function loadQueueLogs() {
+  const tbody = document.getElementById('op-queue-tbody');
+  tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--txt-muted)"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>`;
+
+  try {
+    const res = await API.getEmailQueue({ limit: 25 });
+    const rows = res?.data?.rows || [];
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:2rem;color:var(--txt-muted)">Queue is currently empty.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => `
+      <tr style="border-bottom:1px solid var(--mail-border)">
+        <td style="padding:8px 12px;font-weight:700;color:var(--clr-primary)">#${r.id}</td>
+        <td style="padding:8px 12px">${esc(r.to_address)}</td>
+        <td style="padding:8px 12px">${esc(r.subject)}</td>
+        <td style="padding:8px 12px"><span class="mail-badge unread">${esc(r.status)}</span></td>
+        <td style="padding:8px 12px">
+          ${r.status === 'failed' ? `<button class="btn btn-ghost btn-sm" onclick="retryQueueJob(${r.id})"><i class="fas fa-redo"></i></button>` : '—'}
         </td>
       </tr>
     `).join('');
-
-    renderPagination(data.total, data.page, data.limit);
-  } catch(e) {
-    tbody.innerHTML = '<tr><td colspan="7" class="queue-empty"><i class="fas fa-exclamation-circle"></i><br>Failed to load queue.</td></tr>';
-    Toast.error('Failed to load email queue');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1rem;color:var(--clr-danger)">Failed to load queue.</td></tr>`;
   }
 }
 
-function renderPagination(total, page, limit) {
-  const pages = Math.ceil(total / limit);
-  const p = document.getElementById('queue-pagination');
-  if (pages <= 1) { p.innerHTML = ''; return; }
-
-  let html = `<span class="page-info">${total} emails</span>`;
-  if (page > 1) html += `<button class="page-btn" onclick="changePage(${page-1})"><i class="fas fa-chevron-left"></i></button>`;
-  for (let i = Math.max(1,page-2); i <= Math.min(pages, page+2); i++) {
-    html += `<button class="page-btn ${i===page?'active':''}" onclick="changePage(${i})">${i}</button>`;
+async function verifyConnectivity() {
+  try {
+    Toast.info('Testing SMTP / Brevo connectivity...');
+    const res = await API.verifyEmailSMTP();
+    Toast.success(res?.message || 'Connection verified successfully!');
+    loadWorkspaceStats();
+  } catch (err) {
+    Toast.error(err.message || 'Verification failed');
   }
-  if (page < pages) html += `<button class="page-btn" onclick="changePage(${page+1})"><i class="fas fa-chevron-right"></i></button>`;
-  p.innerHTML = html;
 }
 
-function changePage(p) { queuePage = p; loadQueue(); }
-
-// ── View job detail ────────────────────────────────────────────────
-async function viewJob(id) {
+async function processQueueNow() {
   try {
-    const r   = await API.get(`/email/queue/${id}`);
-    const job = r.data;
-    document.getElementById('preview-title').textContent = `Job #${id} — ${job.to_address}`;
-    const iframe = document.getElementById('preview-iframe');
-    iframe.srcdoc = job.html_body || '<p style="padding:20px;font-family:sans-serif;color:#64748b">No HTML body.</p>';
-    document.getElementById('preview-overlay').classList.remove('hidden');
-  } catch(e) { Toast.error('Failed to load job'); }
-}
-
-// ── Retry job ──────────────────────────────────────────────────────
-async function retryJob(id) {
-  try {
-    await API.post(`/email/retry/${id}`);
-    Toast.success('Email re-queued');
-    loadQueue(); loadStats();
-  } catch(e) { Toast.error('Retry failed'); }
+    Toast.info('Processing queued emails...');
+    await API.processEmailQueue();
+    Toast.success('Queue processing cycle triggered');
+    loadWorkspaceStats();
+    loadQueueLogs();
+  } catch (err) {
+    Toast.error(err.message || 'Queue trigger failed');
+  }
 }
 
 async function retryAllFailed() {
   try {
-    const r = await API.post('/email/retry-all');
-    Toast.success(`${r.data.retried} emails re-queued`);
-    loadQueue(); loadStats();
-  } catch(e) { Toast.error('Retry all failed: ' + e.message); }
+    const res = await API.retryAllFailedEmails();
+    Toast.success(res?.message || 'Failed emails re-queued');
+    loadWorkspaceStats();
+    loadQueueLogs();
+  } catch (err) {
+    Toast.error(err.message || 'Retry all failed');
+  }
 }
 
-async function processQueue() {
+async function retryQueueJob(id) {
   try {
-    await API.post('/email/process-queue');
-    Toast.info('Queue flush triggered');
-    setTimeout(() => { loadQueue(); loadStats(); }, 1500);
-  } catch(e) { Toast.error('Queue flush failed'); }
+    await API.retryEmailJob(id);
+    Toast.success(`Job #${id} re-queued`);
+    loadQueueLogs();
+  } catch (err) {
+    Toast.error(err.message || 'Retry failed');
+  }
 }
 
-async function purgeHistory() {
-  if (!confirm('Are you sure you want to permanently delete all sent emails older than 30 days?')) return;
-  try {
-    const r = await API.delete('/email/purge?days=30');
-    Toast.success(`${r.data.purged} old email(s) removed`);
-    loadQueue(); loadStats();
-  } catch(e) { Toast.error('Purge failed: ' + e.message); }
-}
+function openTestEmailModal() {
+  const to = prompt('Enter recipient email address for live test:');
+  if (!to || !to.trim()) return;
 
-// ── Compose helpers (pure DOM manipulation — safe at parse time) ────
-function fmt(cmd) {
-  document.getElementById('compose-body').focus();
-  document.execCommand(cmd, false, null);
-}
-function fmtBlock(tag) {
-  document.getElementById('compose-body').focus();
-  document.execCommand('formatBlock', false, tag);
-}
-function clearBody() {
-  document.getElementById('compose-body').innerHTML = '';
-}
-// NOTE: target-pills listener and compose-form submit listener have been
-// moved into the DOMContentLoaded handler above to ensure Auth/API are
-// available and to prevent premature execution.
-
-function resetCompose() {
-  document.getElementById('compose-form').reset();
-  document.getElementById('compose-body').innerHTML = '';
-  document.querySelectorAll('.target-pill').forEach((p,i) => p.classList.toggle('active', i===0));
-  document.getElementById('compose-target').value = 'all';
-  document.getElementById('custom-recipients-wrap').classList.add('hidden');
-}
-
-async function previewCompose() {
-  const subject = document.getElementById('compose-subject').value.trim() || 'Preview';
-  const body    = document.getElementById('compose-body').innerHTML.trim();
-  if (!body) { Toast.warning('Nothing to preview'); return; }
-  document.getElementById('preview-title').textContent = 'Compose Preview — ' + subject;
-  document.getElementById('preview-iframe').srcdoc = body;
-  document.getElementById('preview-overlay').classList.remove('hidden');
-}
-
-// ── Template preview ───────────────────────────────────────────────
-async function previewTemplate(key, name) {
-  try {
-    // Use raw fetch with '/api' base — API_BASE is private to api.js and not on window.
-    // Auth header is added manually from Auth.getAccess() which IS exported globally.
-    const token = Auth.getAccess();
-    const res = await fetch(`/api/email/preview/${key}`, {
-      headers: { Authorization: 'Bearer ' + token },
+  Toast.info(`Sending test email to ${to}...`);
+  API.sendTestEmail({ to: to.trim() })
+    .then(res => {
+      Toast.success(res?.message || 'Test email delivered!');
+      loadWorkspaceStats();
+    })
+    .catch(err => {
+      Toast.error(err.message || 'Test email delivery failed');
     });
-    if (!res.ok) {
-      const json = await res.json().catch(() => null);
-      Toast.error(json?.message || 'Template not found');
-      return;
-    }
-    const html = await res.text();
-    document.getElementById('preview-title').textContent = name + ' — Preview';
-    document.getElementById('preview-iframe').srcdoc = html;
-    document.getElementById('preview-overlay').classList.remove('hidden');
-  } catch(e) {
-    console.error('[Email] Template preview failed:', e);
-    Toast.error('Preview failed: ' + e.message);
+}
+
+// ── INITIALISE PAGE ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  if (!Auth.requireAuth()) return;
+
+  const role = Auth.getRole();
+  const isAdmin = role === 'admin' || role === 'superadmin';
+
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+  document.querySelectorAll('.student-only').forEach(el => {
+    if (!isAdmin) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  initSidebar();
+  renderSidebarUser();
+  updateUnreadBadge();
+
+  loadWorkspaceStats();
+  loadMessages();
+
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      Auth.clear();
+      window.location.href = 'index.html';
+    });
   }
-}
-
-// ── Tabs ───────────────────────────────────────────────────────────
-function showTab(id) {
-  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(id)?.classList.add('active');
-  document.getElementById('tab-btn-' + id.replace('tab-',''))?.classList.add('active');
-  if (id === 'tab-queue') { queuePage = 1; loadQueue(); }
-}
-
-// ── Preview modal ──────────────────────────────────────────────────
-function closePreview(e) {
-  if (!e || e.target === document.getElementById('preview-overlay')) {
-    document.getElementById('preview-overlay').classList.add('hidden');
-    document.getElementById('preview-iframe').srcdoc = 'about:blank';
-  }
-}
-
-// ── Helpers ────────────────────────────────────────────────────────
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ── Email Provider Verification ──────────────────────────────────
-async function verifySMTP() {
-  const btn = document.getElementById('btn-verify-smtp');
-  const orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking…';
-  try {
-    const r = await API.get('/email/verify-smtp');
-    Toast.success(`✅ Email provider active — connected via ${r.data.user || 'configured provider'}`);
-  } catch(e) {
-    const msg = e.data?.message || e.message || 'Email provider verification failed.';
-    Toast.error('❌ ' + msg, 7000);
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
-  }
-}
-
-// ── Send Test Email Modal ─────────────────────────────────────────
-function openSendTestModal() {
-  const overlay = document.getElementById('send-test-overlay');
-  const resultEl = document.getElementById('send-test-result');
-  document.getElementById('test-email-to').value = '';
-  resultEl.style.display = 'none';
-  resultEl.textContent = '';
-  overlay.classList.remove('hidden');
-  setTimeout(() => document.getElementById('test-email-to').focus(), 100);
-}
-
-function closeSendTestModal(e) {
-  if (!e || e.target === document.getElementById('send-test-overlay')) {
-    document.getElementById('send-test-overlay').classList.add('hidden');
-  }
-}
-
-async function sendTestEmail() {
-  const to = document.getElementById('test-email-to').value.trim();
-  if (!to || !to.includes('@')) { Toast.warning('Enter a valid email address'); return; }
-
-  const btn     = document.getElementById('btn-do-send-test');
-  const resultEl = document.getElementById('send-test-result');
-  const orig    = btn.innerHTML;
-  btn.disabled  = true;
-  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
-  resultEl.style.display = 'none';
-
-  try {
-    const r = await API.post('/email/send-test', { to });
-    resultEl.style.display = 'block';
-    resultEl.style.background = 'rgba(34,197,94,.12)';
-    resultEl.style.border = '1px solid rgba(34,197,94,.3)';
-    resultEl.style.color = '#15803d';
-    let msg = `✅ Test email sent successfully to <strong>${escHtml(to)}</strong>`;
-    if (r.data?.previewUrl) {
-      msg += `<br><a href="${r.data.previewUrl}" target="_blank" style="color:#6366f1;text-decoration:underline;font-size:12px">📬 View in Ethereal inbox (test mode)</a>`;
-    }
-    resultEl.innerHTML = msg;
-    Toast.success('Test email sent successfully.');
-  } catch(e) {
-    const errMsg = e.data?.message || e.message || 'Test email failed.';
-    resultEl.style.display = 'block';
-    resultEl.style.background = 'rgba(239,68,68,.1)';
-    resultEl.style.border = '1px solid rgba(239,68,68,.3)';
-    resultEl.style.color = '#dc2626';
-    resultEl.innerHTML = `❌ ${escHtml(errMsg)}`;
-    Toast.error('Test email failed: ' + errMsg, 7000);
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
-  }
-}
-
-// NOTE: Auto-refresh setInterval has been moved into the DOMContentLoaded
-// handler above so it only runs after authentication is confirmed.
+});
 </script>
 </body>
 </html>

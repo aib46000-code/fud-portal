@@ -187,20 +187,35 @@ app.use(express.static(path.join(__dirname, '../frontend'), {
   },
 }));
 
-// Serve uploaded files with strict security headers (VULN-07)
+// Serve uploaded files with strict security headers
+// SECURITY FIX: Email attachment downloads require authentication.
+// Public shared media (avatars, general uploads) remain accessible.
+// The /uploads/email/ sub-path requires a valid JWT token.
+const authMiddlewareFn = require('./middleware/authMiddleware');
+
+// All uploads: strict security headers
 app.use('/uploads', (req, res, next) => {
-  // SECURITY: Prevent browsers from executing uploaded files as scripts
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Cache-Control', 'private, max-age=86400');
+  res.setHeader('Cache-Control', 'private, no-store');
   next();
-}, express.static(UPLOAD_DIR, {
+});
+
+// SECURITY FIX: Email attachments are stored in EMAIL_UPLOAD_DIR outside UPLOAD_DIR
+// and served exclusively through GET /api/email/attachments/:id/download with ownership checks.
+// Block any direct static access under /uploads/email.
+app.use('/uploads/email', (_req, res) => {
+  return res.status(403).json({ success: false, message: 'Direct access to email attachments is forbidden' });
+});
+
+// General uploads (non-email): serve publicly as before
+app.use('/uploads', express.static(UPLOAD_DIR, {
   maxAge: '1d',
   etag:   true,
-  // SECURITY: Never allow directory listing
   index:  false,
 }));
+
 
 // ─── Rate Limiting (API-wide) ─────────────────────────────────────────────────
 app.use('/api', apiLimiter);
@@ -246,7 +261,7 @@ app.get('/api/health', async (_req, res) => {
     status:         dbStatus === 'connected' ? 'ok' : 'degraded',
     success:        true,
     message:        'FUD Portal API is running',
-    version:        process.env.npm_package_version || '1.1.6',
+    version:        process.env.npm_package_version || '1.1.8',
     database:       dbStatus,
     email_provider: provider,
     email_status:   emailStatus,

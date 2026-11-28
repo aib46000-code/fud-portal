@@ -11,14 +11,14 @@ const logger     = require('../utils/logger');
 const { getProvider } = require('./emailProviders');
 
 // ── Core send function ────────────────────────────────────────────────────────
-async function sendMail({ to, subject, html, text }) {
+async function sendMail({ to, cc, bcc, subject, html, text, attachments }) {
   const fromName = process.env.EMAIL_FROM_NAME || 'FUD Portal';
   const from     = process.env.EMAIL_FROM || process.env.EMAIL_USER || 'noreply@fudportal.edu.ng';
   
   const provider = getProvider();
   
   try {
-    const info = await provider.send({ from, fromName, to, subject, html, text: text || '' });
+    const info = await provider.send({ from, fromName, to, cc, bcc, subject, html, text: text || '', attachments });
     logger.info(`[Email] Sent: ${subject} → ${to} (id: ${info.messageId})`);
     return { messageId: info.messageId, previewUrl: info.previewUrl };
   } catch (err) {
@@ -84,11 +84,16 @@ async function processQueue() {
       }
 
       try {
+        let jobMeta = {};
+        try { if (job.meta) jobMeta = JSON.parse(job.meta); } catch (_) { /* ignore bad JSON */ }
         const result = await sendMail({
-          to:      job.to_address,
-          subject: job.subject,
-          html:    job.html_body,
-          text:    job.text_body || '',
+          to:          job.to_address,
+          cc:          jobMeta.cc || null,
+          bcc:         jobMeta.bcc || null,
+          subject:     job.subject,
+          html:        job.html_body,
+          text:        job.text_body || '',
+          attachments: jobMeta.attachments || [],
         });
         await EmailQueue.markSent(job.id, result?.messageId);
         logger.info(`[EmailWorker] ✓ Successfully sent job #${job.id} to ${job.to_address} (messageId: ${result?.messageId || 'n/a'})`);

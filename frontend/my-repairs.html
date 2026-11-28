@@ -89,6 +89,25 @@
       color: var(--txt-muted, #64748b);
       margin-top: 3px;
     }
+    .ai-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(99,102,241,.15);
+      color: var(--clr-primary, #6366f1);
+      border: 1px solid rgba(99,102,241,.3);
+      font-weight: 600;
+    }
+    .ai-detail-box {
+      background: rgba(99,102,241,.06);
+      border: 1px solid rgba(99,102,241,.25);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1rem;
+    }
   </style>
 </head>
 <body>
@@ -169,7 +188,7 @@
             <tr>
               <th>Ref / Date</th>
               <th>Service</th>
-              <th>Device / IMEI</th>
+              <th>Device / Symptoms</th>
               <th class="admin-only hidden">Customer</th>
               <th>Status</th>
               <th>Amount</th>
@@ -189,6 +208,24 @@
       </div>
     </div>
   </main>
+</div>
+
+<!-- ════════════════════ BOOKING DETAILS & AI REPORT MODAL ════════════════════ -->
+<div class="modal hidden" id="modal-details">
+  <div class="modal-card" style="max-width:600px">
+    <div class="modal-header">
+      <div class="modal-title" id="detail-modal-title">
+        <i class="fas fa-file-lines" style="color:var(--clr-primary);margin-right:6px"></i> Repair Booking Details
+      </div>
+      <button class="modal-close" onclick="hideModal('modal-details')">&times;</button>
+    </div>
+    <div class="modal-body" id="detail-modal-body" style="display:flex;flex-direction:column;gap:1rem;max-height:75vh;overflow-y:auto">
+      <!-- Injected dynamically -->
+    </div>
+    <div class="modal-footer" id="detail-modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="hideModal('modal-details')">Close</button>
+    </div>
+  </div>
 </div>
 
 <!-- ════════════════════ STATUS UPDATE MODAL (Admin) ════════════════════ -->
@@ -297,7 +334,7 @@ async function loadBookings() {
             <p style="color:var(--txt-muted);font-size:0.85rem;margin-top:0.25rem">
               ${isAdmin ? 'No customer bookings matching the selected filter.' : 'You have not booked any phone repairs yet.'}
             </p>
-            ${!isAdmin ? `<a href="repair-services.html" class="btn btn-primary btn-sm" style="margin-top:0.75rem"><i class="fas fa-tools"></i> Browse Repair Services</a>` : ''}
+            ${!isAdmin ? `<a href="repair-services.html" class="btn btn-primary btn-sm" style="margin-top:0.75rem"><i class="fas fa-tools"></i> Book a Repair</a>` : ''}
           </td>
         </tr>`;
       return;
@@ -314,9 +351,12 @@ async function loadBookings() {
           <div class="repair-meta-sub">${esc(b.service_category || 'General')}</div>
         </td>
         <td>
-          <div style="font-weight:600">${esc(b.phone_model)}</div>
+          <div style="font-weight:600;display:flex;align-items:center;gap:6px">
+            ${esc(b.phone_model)}
+            ${b.ai_assessment ? '<span class="ai-pill" title="AI Troubleshooting Assessment Attached"><i class="fas fa-robot"></i> AI</span>' : ''}
+          </div>
           ${b.imei ? `<div class="repair-meta-sub">IMEI: ${esc(b.imei)}</div>` : ''}
-          ${b.notes ? `<div class="repair-meta-sub" style="font-style:italic;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(b.notes)}">${esc(b.notes)}</div>` : ''}
+          ${b.notes ? `<div class="repair-meta-sub" style="font-style:italic;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(b.notes)}">${esc(b.notes)}</div>` : ''}
         </td>
         ${isAdmin ? `
           <td>
@@ -333,13 +373,16 @@ async function loadBookings() {
           ${b.completedAt ? formatDate(b.completedAt) : '—'}
         </td>
         <td>
-          ${isAdmin ? `
-            <button class="btn btn-sm btn-secondary" onclick="openStatusModal(${b.id}, '${b.status}')" title="Change Status">
-              <i class="fas fa-edit"></i> Status
+          <div style="display:flex;gap:0.4rem;align-items:center">
+            <button class="btn btn-sm btn-ghost" onclick="viewBookingDetails(${b.id})" title="View Details">
+              <i class="fas fa-eye"></i>
             </button>
-          ` : `
-            <span style="font-size:0.78rem;color:var(--txt-muted)">${b.status === 'completed' ? 'Done' : 'Processing'}</span>
-          `}
+            ${isAdmin ? `
+              <button class="btn btn-sm btn-secondary" onclick="openStatusModal(${b.id}, '${b.status}')" title="Change Status">
+                <i class="fas fa-edit"></i>
+              </button>
+            ` : ''}
+          </div>
         </td>
       </tr>
     `).join('');
@@ -351,6 +394,107 @@ async function loadBookings() {
         </td>
       </tr>`;
   }
+}
+
+function viewBookingDetails(bookingId) {
+  const b = allBookings.find(x => x.id === bookingId);
+  if (!b) return;
+
+  const body = document.getElementById('detail-modal-body');
+  let possibleCauses = [];
+  if (b.ai_possible_causes) {
+    try {
+      possibleCauses = JSON.parse(b.ai_possible_causes);
+      if (!Array.isArray(possibleCauses)) possibleCauses = [b.ai_possible_causes];
+    } catch (_) {
+      possibleCauses = [b.ai_possible_causes];
+    }
+  }
+
+  body.innerHTML = `
+    <!-- General Info Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:0.75rem;background:rgba(255,255,255,.03);padding:1rem;border-radius:10px;border:1px solid var(--border)">
+      <div>
+        <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Booking Reference</div>
+        <div style="font-weight:800;color:var(--clr-primary);font-size:1.1rem">#${b.id}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Status</div>
+        <div style="margin-top:2px">${renderStatusBadge(b.status)}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Fee / Amount</div>
+        <div style="font-weight:700;color:var(--txt-100);font-size:1.05rem">${formatNaira(b.amount)}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--txt-muted);text-transform:uppercase">Date Booked</div>
+        <div style="font-size:0.85rem;color:var(--txt-100);margin-top:2px">${formatDate(b.createdAt)}</div>
+      </div>
+    </div>
+
+    <!-- Device & Service Details -->
+    <div style="display:flex;flex-direction:column;gap:0.6rem">
+      <div style="font-size:0.95rem;font-weight:700;color:var(--txt-100)"><i class="fas fa-mobile-alt"></i> Device & Service</div>
+      <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:0.85rem;font-size:0.88rem;display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+        <div><strong>Device Model:</strong> ${esc(b.phone_model)}</div>
+        <div><strong>IMEI:</strong> ${esc(b.imei || 'Not Provided')}</div>
+        <div><strong>Service:</strong> ${esc(b.service_name || 'Repair Service')}</div>
+        <div><strong>Category:</strong> ${esc(b.service_category || 'General')}</div>
+        ${b.problem_type ? `<div><strong>Problem Type:</strong> ${esc(b.problem_type)}</div>` : ''}
+        ${b.incident ? `<div><strong>Trigger / Incident:</strong> ${esc(b.incident)}</div>` : ''}
+      </div>
+    </div>
+
+    <!-- Customer Information (Admin View) -->
+    ${isAdmin ? `
+      <div style="display:flex;flex-direction:column;gap:0.6rem">
+        <div style="font-size:0.95rem;font-weight:700;color:var(--txt-100)"><i class="fas fa-user-circle"></i> Customer Information</div>
+        <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:0.85rem;font-size:0.88rem;display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+          <div><strong>Name:</strong> ${esc(b.student_name || '—')}</div>
+          <div><strong>Email:</strong> ${esc(b.user_email || '—')}</div>
+          <div><strong>Matric No:</strong> ${esc(b.student_matric || '—')}</div>
+          <div><strong>Department:</strong> ${esc(b.student_dept || '—')}</div>
+        </div>
+      </div>
+    ` : ''}
+
+    <!-- Original User Description -->
+    <div style="display:flex;flex-direction:column;gap:0.4rem">
+      <div style="font-size:0.95rem;font-weight:700;color:var(--txt-100)"><i class="fas fa-comment-dots"></i> Student Reported Problem</div>
+      <div style="background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:0.85rem;font-size:0.88rem;color:var(--txt-100);line-height:1.5">
+        ${esc(b.notes || 'No additional notes provided.')}
+      </div>
+    </div>
+
+    <!-- AI Preliminary Assessment Box -->
+    ${b.ai_assessment ? `
+      <div class="ai-detail-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.6rem">
+          <div style="font-size:0.95rem;font-weight:800;color:var(--clr-primary);display:flex;align-items:center;gap:6px">
+            <i class="fas fa-robot"></i> AI Preliminary Assessment — Technician Confirmation Required
+          </div>
+          ${b.ai_urgency ? `<span class="status-badge" style="font-size:0.75rem;background:rgba(99,102,241,.2);color:#818cf8;border:1px solid rgba(99,102,241,.4)">Urgency: ${esc(b.ai_urgency.toUpperCase())}</span>` : ''}
+        </div>
+        
+        <p style="font-size:0.88rem;color:var(--txt-100);margin:0 0 0.75rem 0;line-height:1.5">${esc(b.ai_assessment)}</p>
+
+        ${possibleCauses.length ? `
+          <div style="font-size:0.85rem;font-weight:700;color:var(--txt-100);margin-bottom:0.25rem">Possible Causes:</div>
+          <ul style="margin:0 0 0.75rem 0;padding-left:1.25rem;font-size:0.82rem;color:var(--txt-muted)">
+            ${possibleCauses.map(c => `<li>${esc(c)}</li>`).join('')}
+          </ul>
+        ` : ''}
+
+        ${b.ai_recommended_action ? `
+          <div style="background:rgba(255,255,255,.04);border-radius:8px;padding:0.65rem 0.85rem;font-size:0.85rem;color:var(--txt-100)">
+            <strong>Recommended Next Step:</strong> ${esc(b.ai_recommended_action)}
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
+  `;
+
+  showModal('modal-details');
 }
 
 function openStatusModal(bookingId, currentStatus) {

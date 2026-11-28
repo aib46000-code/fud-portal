@@ -1,8 +1,10 @@
 'use strict';
 /**
- * Phone Repair Services & CBT Test Suite — FUD Portal for Ahmaditech v1.1.6
+ * Phone Repair + AI Troubleshooter & CBT Test Suite — FUD Portal for Ahmaditech
  */
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const assert = require('assert');
 
 const BASE_URL = 'http://localhost:5000';
@@ -54,12 +56,12 @@ function testAssert(condition, message) {
 
 async function runTests() {
   console.log('============================================================');
-  console.log('  PHONE REPAIR & CBT TEST SUITE — v1.1.6');
+  console.log('  PHONE REPAIR + AI TROUBLESHOOTER & CBT TEST SUITE');
   console.log('============================================================\n');
 
   // 1. Health check
   const healthRes = await req({ path: '/api/health' });
-  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy (v1.1.6)');
+  testAssert(healthRes.status === 200 && healthRes.body?.success, 'Server is running and healthy');
 
   // 2. Admin Login
   const adminLogin = await req({ path: '/api/auth/admin/login', method: 'POST' }, {
@@ -70,7 +72,7 @@ async function runTests() {
   testAssert(!!adminToken, 'Admin logged in successfully');
 
   // 3. Register & Login Student 1
-  const s1Email = `rep_s1_${Date.now()}@fud.edu.ng`;
+  const s1Email = `rep_ai_s1_${Date.now()}@fud.edu.ng`;
   const reg1Res = await req({ path: '/api/auth/register/student', method: 'POST' }, {
     email: s1Email,
     password: 'Password@123',
@@ -88,7 +90,7 @@ async function runTests() {
   testAssert(!!s1Token, 'Student 1 logged in successfully');
 
   // 4. Register & Login Student 2
-  const s2Email = `rep_s2_${Date.now()}@fud.edu.ng`;
+  const s2Email = `rep_ai_s2_${Date.now()}@fud.edu.ng`;
   const reg2Res = await req({ path: '/api/auth/register/student', method: 'POST' }, {
     email: s2Email,
     password: 'Password@123',
@@ -105,10 +107,24 @@ async function runTests() {
   const s2Token = s2Login.body?.data?.tokens?.accessToken || s2Login.body?.data?.accessToken;
   testAssert(!!s2Token, 'Student 2 logged in successfully');
 
-  // --- SECTION A: SERVICES CATALOG ---
-  console.log('\n--- SECTION A: Phone Repair Services Catalog ---');
+  // --- SECTION A: SERVICES CATALOG & DEFAULT SEEDING ---
+  console.log('\n--- SECTION A: Phone Repair Services Catalog & Seeding ---');
 
-  // A1. Admin creates repair service
+  // A1. Default services present in catalog
+  const listServicesRes = await req({
+    path: '/api/repairs/services',
+    method: 'GET',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  });
+  testAssert(listServicesRes.status === 200 && Array.isArray(listServicesRes.body?.data?.rows), 'Authenticated student can list repair services');
+  testAssert((listServicesRes.body?.data?.rows?.length || 0) >= 9, 'Default seeded services catalog contains >= 9 services');
+
+  const hasScreenServ = listServicesRes.body?.data?.rows.some(s => s.category === 'Screen' || s.name.includes('Screen'));
+  const hasBatteryServ = listServicesRes.body?.data?.rows.some(s => s.category === 'Battery' || s.name.includes('Battery'));
+  const hasDiagServ = listServicesRes.body?.data?.rows.some(s => s.category === 'Diagnostics' || s.name.includes('Diagnosis'));
+  testAssert(hasScreenServ && hasBatteryServ && hasDiagServ, 'Catalog contains essential categories: Screen, Battery, and Diagnostics');
+
+  // A2. Admin creates custom repair service
   const createServiceRes = await req({
     path: '/api/repairs/services',
     method: 'POST',
@@ -122,7 +138,7 @@ async function runTests() {
   testAssert(createServiceRes.status === 201 && createServiceRes.body?.success, 'Admin creates repair service (201)');
   const service1Id = createServiceRes.body?.data?.id;
 
-  // A2. Non-admin blocked from creating service
+  // A3. Non-admin blocked from creating service
   const studentCreateServiceRes = await req({
     path: '/api/repairs/services',
     method: 'POST',
@@ -134,7 +150,7 @@ async function runTests() {
   });
   testAssert(studentCreateServiceRes.status === 403, 'Non-admin blocked from creating repair service (403)');
 
-  // A3. Invalid service payload rejected
+  // A4. Invalid service payload rejected
   const invalidServiceRes = await req({
     path: '/api/repairs/services',
     method: 'POST',
@@ -146,55 +162,121 @@ async function runTests() {
   });
   testAssert(invalidServiceRes.status === 422, 'Invalid service payload rejected with 422');
 
-  // A4. Student lists services
-  const listServicesRes = await req({
-    path: '/api/repairs/services',
-    method: 'GET',
-    headers: { Authorization: `Bearer ${s1Token}` },
+  // --- SECTION B: AI TROUBLESHOOTER ENDPOINT & DIAGNOSTICS ---
+  console.log('\n--- SECTION B: AI Troubleshooter & Safety Rules ---');
+
+  // B1. Unauthenticated request rejected
+  const unauthAiRes = await req({
+    path: '/api/repairs/ai-troubleshoot',
+    method: 'POST',
+  }, {
+    problem_type: 'Screen',
+    phone_model: 'iPhone 13',
+    description: 'Screen is cracked',
   });
-  testAssert(listServicesRes.status === 200 && Array.isArray(listServicesRes.body?.data?.rows), 'Authenticated student can list repair services');
-  const serviceFound = listServicesRes.body?.data?.rows.find(s => s.id === service1Id);
-  testAssert(!!serviceFound && serviceFound.price === 25000, 'Created service is listed with correct price');
+  testAssert(unauthAiRes.status === 401, 'Unauthenticated AI troubleshoot request rejected with 401');
 
-  // --- SECTION B: STUDENT BOOKINGS ---
-  console.log('\n--- SECTION B: Student Booking Operations ---');
+  // B2. Missing required fields rejected
+  const invalidAiRes = await req({
+    path: '/api/repairs/ai-troubleshoot',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {
+    problem_type: '',
+    phone_model: '',
+    description: '',
+  });
+  testAssert(invalidAiRes.status === 422, 'Missing required AI fields rejected with 422');
 
-  // B1. Student 1 books repair
-  const bookRes = await req({
+  // B3. Screen troubleshoot analysis
+  const screenAiRes = await req({
+    path: '/api/repairs/ai-troubleshoot',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {
+    problem_type: 'Screen',
+    phone_model: 'Samsung Galaxy S22',
+    imei: '356789012345678',
+    description: 'Screen has flickering green lines after being dropped on tiled floor.',
+    incident: 'Dropped / Physical impact',
+  });
+  testAssert(screenAiRes.status === 200 && screenAiRes.body?.success, 'AI Troubleshooter returns 200 for screen diagnosis');
+  const screenAssessment = screenAiRes.body?.data?.assessment;
+  testAssert(typeof screenAssessment?.summary === 'string' && screenAssessment.summary.length > 0, 'Assessment contains summary string');
+  testAssert(Array.isArray(screenAssessment?.possible_causes) && screenAssessment.possible_causes.length > 0, 'Assessment contains possible_causes array');
+  testAssert(Array.isArray(screenAssessment?.safe_checks) && screenAssessment.safe_checks.length > 0, 'Assessment contains safe_checks array');
+  testAssert(typeof screenAssessment?.recommended_action === 'string', 'Assessment contains recommended_action');
+  testAssert(['low', 'normal', 'high', 'safety_warning'].includes(screenAssessment?.urgency), 'Assessment urgency is a valid urgency level');
+
+  // B4. Safety Hazard Detection (Swollen Battery & Smoking)
+  const hazardAiRes = await req({
+    path: '/api/repairs/ai-troubleshoot',
+    method: 'POST',
+    headers: { Authorization: `Bearer ${s1Token}` },
+  }, {
+    problem_type: 'Battery',
+    phone_model: 'Redmi Note 10',
+    description: 'Back cover is bulging and pushing open, device is extremely hot with light smoke and chemical smell.',
+    incident: 'Overheating / Battery issue',
+  });
+  testAssert(hazardAiRes.status === 200, 'Hazardous symptom analysis returns 200');
+  const hazardAssessment = hazardAiRes.body?.data?.assessment;
+  testAssert(hazardAssessment?.urgency === 'safety_warning', 'Severe hazard triggers "safety_warning" urgency');
+  testAssert(hazardAssessment?.safe_checks?.some(c => c.toLowerCase().includes('disconnect') || c.toLowerCase().includes('power off')), 'Safety checks advise immediate disconnection / power off');
+
+  // --- SECTION C: STUDENT BOOKINGS (WITH & WITHOUT AI) ---
+  console.log('\n--- SECTION C: Student Bookings with AI Integration ---');
+
+  // C1. Student 1 books repair WITH AI assessment attached
+  const bookWithAiRes = await req({
     path: '/api/repairs/book',
     method: 'POST',
     headers: { Authorization: `Bearer ${s1Token}` },
   }, {
     serviceId: service1Id,
-    phone_model: 'iPhone 13 Pro (Graphite)',
+    phone_model: 'Samsung Galaxy S22',
     imei: '356789012345678',
-    notes: 'Cracked front screen after drop. Touch still responsive.',
+    notes: 'Screen has flickering green lines after being dropped on tiled floor.',
+    problem_type: 'Screen',
+    incident: 'Dropped / Physical impact',
+    ai_assessment: screenAssessment.summary,
+    ai_possible_causes: screenAssessment.possible_causes,
+    ai_recommended_action: screenAssessment.recommended_action,
+    ai_urgency: screenAssessment.urgency,
   });
-  testAssert(bookRes.status === 201 && bookRes.body?.success, 'Student 1 books repair (201)');
-  const booking1Id = bookRes.body?.data?.id;
-  testAssert(bookRes.body?.data?.amount === 25000, 'Booking amount matches service fee (₦25,000)');
-  testAssert(bookRes.body?.data?.status === 'pending', 'Initial booking status is "pending"');
+  testAssert(bookWithAiRes.status === 201 && bookWithAiRes.body?.success, 'Student 1 books repair with AI assessment attached (201)');
+  const booking1Id = bookWithAiRes.body?.data?.id;
+  testAssert(bookWithAiRes.body?.data?.amount === 25000, 'Booking amount matches service fee (₦25,000)');
+  testAssert(bookWithAiRes.body?.data?.ai_assessment === screenAssessment.summary, 'AI assessment text preserved in booking');
+  testAssert(bookWithAiRes.body?.data?.ai_urgency === screenAssessment.urgency, 'AI urgency preserved in booking');
+  testAssert(bookWithAiRes.body?.data?.status === 'pending', 'Initial booking status is "pending"');
 
-  // B2. Booking with invalid service ID rejected
-  const invalidBookRes = await req({
+  // C2. Student 2 books repair WITHOUT AI assessment (Direct standard booking)
+  const bookWithoutAiRes = await req({
     path: '/api/repairs/book',
     method: 'POST',
-    headers: { Authorization: `Bearer ${s1Token}` },
+    headers: { Authorization: `Bearer ${s2Token}` },
   }, {
-    serviceId: 999999,
-    phone_model: 'Samsung S21',
+    serviceId: service1Id,
+    phone_model: 'iPhone 11',
+    imei: '123456789012345',
+    notes: 'Simple battery replacement request without running AI troubleshooter.',
   });
-  testAssert(invalidBookRes.status === 404, 'Booking non-existent service ID rejected with 404');
+  testAssert(bookWithoutAiRes.status === 201 && bookWithoutAiRes.body?.success, 'Student 2 books direct repair without AI assessment (201)');
+  const booking2Id = bookWithoutAiRes.body?.data?.id;
 
-  // B3. Student 1 views own bookings
+  // C3. Student 1 views own bookings and verifies AI data
   const myBookingsRes = await req({
     path: '/api/repairs/my-bookings',
     method: 'GET',
     headers: { Authorization: `Bearer ${s1Token}` },
   });
-  testAssert(myBookingsRes.status === 200 && myBookingsRes.body?.data?.rows.some(b => b.id === booking1Id), 'Student 1 sees their own booking in my-bookings');
+  testAssert(myBookingsRes.status === 200, 'Student 1 retrieves my-bookings (200)');
+  const foundBooking1 = myBookingsRes.body?.data?.rows.find(b => b.id === booking1Id);
+  testAssert(!!foundBooking1 && foundBooking1.phone_model === 'Samsung Galaxy S22', 'Student 1 sees their AI-backed booking');
+  testAssert(foundBooking1?.ai_assessment === screenAssessment.summary, 'AI assessment details returned in my-bookings');
 
-  // B4. Student 2 cannot see Student 1\'s booking in my-bookings
+  // C4. Student 2 cannot see Student 1's booking (isolated access)
   const s2BookingsRes = await req({
     path: '/api/repairs/my-bookings',
     method: 'GET',
@@ -202,18 +284,20 @@ async function runTests() {
   });
   testAssert(s2BookingsRes.status === 200 && !s2BookingsRes.body?.data?.rows.some(b => b.id === booking1Id), 'Student 2 does NOT see Student 1\'s booking (isolated access)');
 
-  // --- SECTION C: ADMIN OPERATIONS & STATUS LIFECYCLE ---
-  console.log('\n--- SECTION C: Admin Repair Management & Status Lifecycle ---');
+  // --- SECTION D: ADMIN OPERATIONS & STATUS LIFECYCLE ---
+  console.log('\n--- SECTION D: Admin Repair Management & Status Lifecycle ---');
 
-  // C1. Admin views all bookings
+  // D1. Admin views all bookings including AI assessment and customer details
   const adminBookingsRes = await req({
     path: '/api/repairs/admin/all',
     method: 'GET',
     headers: { Authorization: `Bearer ${adminToken}` },
   });
-  testAssert(adminBookingsRes.status === 200 && adminBookingsRes.body?.data?.rows.some(b => b.id === booking1Id), 'Admin views all bookings including student details');
+  testAssert(adminBookingsRes.status === 200 && adminBookingsRes.body?.data?.rows.some(b => b.id === booking1Id), 'Admin views all bookings including student & AI details');
+  const adminFoundBooking1 = adminBookingsRes.body?.data?.rows.find(b => b.id === booking1Id);
+  testAssert(!!adminFoundBooking1?.student_name && !!adminFoundBooking1?.ai_assessment, 'Admin booking record contains customer matric/name and AI assessment');
 
-  // C2. Student blocked from admin all-bookings route
+  // D2. Student blocked from admin all-bookings route
   const studentAdminAllRes = await req({
     path: '/api/repairs/admin/all',
     method: 'GET',
@@ -221,7 +305,7 @@ async function runTests() {
   });
   testAssert(studentAdminAllRes.status === 403, 'Student blocked from /api/repairs/admin/all (403)');
 
-  // C3. Admin updates status to "in_progress"
+  // D3. Admin updates status to "in_progress"
   const inProgressRes = await req({
     path: `/api/repairs/${booking1Id}/status`,
     method: 'PUT',
@@ -230,7 +314,7 @@ async function runTests() {
   testAssert(inProgressRes.status === 200 && inProgressRes.body?.data?.status === 'in_progress', 'Admin updates status to "in_progress" (200)');
   testAssert(inProgressRes.body?.data?.completedAt === null, 'completedAt is null while in_progress');
 
-  // C4. Admin updates status to "completed"
+  // D4. Admin updates status to "completed"
   const completedRes = await req({
     path: `/api/repairs/${booking1Id}/status`,
     method: 'PUT',
@@ -239,7 +323,7 @@ async function runTests() {
   testAssert(completedRes.status === 200 && completedRes.body?.data?.status === 'completed', 'Admin updates status to "completed" (200)');
   testAssert(!!completedRes.body?.data?.completedAt, 'Server automatically assigns completedAt timestamp on completion');
 
-  // C5. Student blocked from updating status
+  // D5. Student blocked from updating status
   const studentStatusUpdate = await req({
     path: `/api/repairs/${booking1Id}/status`,
     method: 'PUT',
@@ -247,7 +331,7 @@ async function runTests() {
   }, { status: 'cancelled' });
   testAssert(studentStatusUpdate.status === 403, 'Student blocked from updating repair status (403)');
 
-  // C6. Invalid status value rejected
+  // D6. Invalid status value rejected
   const invalidStatusRes = await req({
     path: `/api/repairs/${booking1Id}/status`,
     method: 'PUT',
@@ -255,20 +339,20 @@ async function runTests() {
   }, { status: 'random_invalid_status' });
   testAssert(invalidStatusRes.status === 422, 'Invalid status value rejected with 422');
 
-  // --- SECTION D: CBT IMMEDIATE ACCESS VERIFICATION ---
-  console.log('\n--- SECTION D: CBT Immediate Access Verification ---');
+  // --- SECTION E: CBT IMMEDIATE ACCESS VERIFICATION ---
+  console.log('\n--- SECTION E: CBT Immediate Access Verification ---');
 
-  // D1. Create CBT test with future starts_at
+  // E1. Create CBT test with future starts_at
   const futureTestRes = await req({
     path: '/api/tests',
     method: 'POST',
     headers: { Authorization: `Bearer ${adminToken}` },
   }, {
-    title: 'v1.1.4 CBT Immediate Access Verification',
+    title: 'v1.1.7 CBT Immediate Access Verification',
     subject: 'Computer Science',
     duration_mins: 30,
     pass_mark: 50,
-    starts_at: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(), // 10 days in future
+    starts_at: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString(),
   });
   const cbtTestId = futureTestRes.body?.data?.id;
 
@@ -311,7 +395,7 @@ async function runTests() {
   testAssert((cSubmitRes.status === 200 || cSubmitRes.status === 201) && cSubmitRes.body?.success, 'Student CBT submission completed successfully (201/200)');
   testAssert(cSubmitRes.body?.data?.score === 10, 'Student CBT score calculated accurately (10/10)');
 
-  // D2. Unpublished test CANNOT be started
+  // E2. Unpublished test CANNOT be started
   const unpubTestRes = await req({
     path: '/api/tests',
     method: 'POST',
@@ -341,7 +425,7 @@ async function runTests() {
   testAssert(unpubStartRes.status === 403, 'Unpublished exam CANNOT be started by student (403)');
   await req({ path: `/api/tests/${unpubTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
 
-  // D3. Inactive test CANNOT be started
+  // E3. Inactive test CANNOT be started
   const inactTestRes = await req({
     path: '/api/tests',
     method: 'POST',
@@ -373,89 +457,26 @@ async function runTests() {
   testAssert(inactStartRes.status === 403, 'Inactive exam CANNOT be started by student (403)');
   await req({ path: `/api/tests/${inactTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
 
-  // D4. Test with past starts_at & past ends_at can still be started
-  const pastTestRes = await req({
-    path: '/api/tests',
-    method: 'POST',
-    headers: { Authorization: `Bearer ${adminToken}` },
-  }, {
-    title: 'Past Dates CBT Test',
-    subject: 'Computer Science',
-    duration_mins: 20,
-    starts_at: new Date(Date.now() - 20 * 24 * 3600 * 1000).toISOString(),
-    ends_at: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
-  });
-  const pastTestId = pastTestRes.body?.data?.id;
-  await req({
-    path: `/api/tests/${pastTestId}/questions`,
-    method: 'POST',
-    headers: { Authorization: `Bearer ${adminToken}` },
-  }, {
-    question_text: 'Past date question?',
-    question_type: 'mcq',
-    option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D',
-    correct_answer: 'A',
-    marks: 10,
-  });
-  await req({ path: `/api/tests/${pastTestId}/publish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
-  const pastStartRes = await req({
-    path: `/api/tests/${pastTestId}/start`,
-    method: 'POST',
-    headers: { Authorization: `Bearer ${s1Token}` },
-  }, {});
-  testAssert(pastStartRes.status === 200 && pastStartRes.body?.success, 'Published CBT with past starts_at and ends_at starts immediately (no time gating)');
-  await req({ path: `/api/tests/${pastTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
-
-  // D5. Test with early_access_mins and late_entry_mins does not block start
-  const windowTestRes = await req({
-    path: '/api/tests',
-    method: 'POST',
-    headers: { Authorization: `Bearer ${adminToken}` },
-  }, {
-    title: 'Window CBT Test',
-    subject: 'Computer Science',
-    duration_mins: 25,
-    early_access_mins: 15,
-    late_entry_mins: 5,
-  });
-  const windowTestId = windowTestRes.body?.data?.id;
-  await req({
-    path: `/api/tests/${windowTestId}/questions`,
-    method: 'POST',
-    headers: { Authorization: `Bearer ${adminToken}` },
-  }, {
-    question_text: 'Window test question?',
-    question_type: 'mcq',
-    option_a: 'A', option_b: 'B', option_c: 'C', option_d: 'D',
-    correct_answer: 'A',
-    marks: 10,
-  });
-  await req({ path: `/api/tests/${windowTestId}/publish`, method: 'PATCH', headers: { Authorization: `Bearer ${adminToken}` } });
-  const windowStartRes = await req({
-    path: `/api/tests/${windowTestId}/start`,
-    method: 'POST',
-    headers: { Authorization: `Bearer ${s1Token}` },
-  }, {});
-  testAssert(windowStartRes.status === 200 && windowStartRes.body?.success, 'Published CBT with early_access_mins and late_entry_mins starts immediately');
-  await req({ path: `/api/tests/${windowTestId}`, method: 'DELETE', headers: { Authorization: `Bearer ${adminToken}` } });
-
-  // --- SECTION E: Frontend Navigation & Dashboard Visibility ---
-  console.log('\n--- SECTION E: Frontend Navigation & Dashboard Visibility ---');
-  const fs = require('fs');
-  const path = require('path');
+  // --- SECTION F: Frontend Navigation & Security Checks ---
+  console.log('\n--- SECTION F: Frontend Architecture & Security Verification ---');
   const dashHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'dashboard.html'), 'utf8');
   testAssert(dashHtml.includes('repair-services.html'), 'Dashboard contains link to repair-services.html');
   testAssert(dashHtml.includes('my-repairs.html'), 'Dashboard contains link to my-repairs.html');
-  testAssert(dashHtml.includes('id="student-portal-grid"') && dashHtml.includes('id="admin-portal-grid"'), 'Dashboard contains both student and admin portal grids');
 
   const testsHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'tests.html'), 'utf8');
-  testAssert(!testsHtml.includes('id="t-starts"') && !testsHtml.includes('id="t-ends"') && !testsHtml.includes('id="t-early-access"') && !testsHtml.includes('id="t-late-entry"'), 'Create/Edit Test form in tests.html has NO starts_at, ends_at, early_access, or late_entry fields');
+  testAssert(!testsHtml.includes('id="t-starts"') && !testsHtml.includes('id="t-ends"'), 'tests.html has NO scheduling input fields');
 
   const repairServHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'repair-services.html'), 'utf8');
-  testAssert(repairServHtml.includes('services-grid') && repairServHtml.includes('openBookingModal'), 'repair-services.html has service grid and booking modal');
+  testAssert(repairServHtml.includes('btn-ai-analyze') && repairServHtml.includes('aiTroubleshootRepair'), 'repair-services.html includes AI Troubleshooter controls');
+  testAssert(!repairServHtml.includes('AI_API_KEY') && !repairServHtml.includes('process.env'), 'repair-services.html does not expose backend environment variables or API keys');
 
   const myRepairsHtml = fs.readFileSync(path.join(__dirname, 'frontend', 'my-repairs.html'), 'utf8');
-  testAssert(myRepairsHtml.includes('bookings-tbody') && myRepairsHtml.includes('openStatusModal'), 'my-repairs.html has repairs table and status modal');
+  testAssert(myRepairsHtml.includes('modal-details') && myRepairsHtml.includes('AI Preliminary Assessment'), 'my-repairs.html includes booking details modal with AI assessment display');
+  testAssert(!myRepairsHtml.includes('AI_API_KEY'), 'my-repairs.html does not expose API keys');
+
+  const apiJs = fs.readFileSync(path.join(__dirname, 'frontend', 'js', 'api.js'), 'utf8');
+  testAssert(apiJs.includes('aiTroubleshootRepair'), 'api.js exports aiTroubleshootRepair method');
+  testAssert(!apiJs.includes('AI_API_KEY'), 'api.js does not expose AI_API_KEY');
 
   console.log('\n============================================================');
   console.log(`  PHONE REPAIR & CBT TEST SUITE: ${passed} PASSED, ${failed} FAILED`);

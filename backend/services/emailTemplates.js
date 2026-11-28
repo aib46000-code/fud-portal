@@ -323,6 +323,19 @@ function resultEmail({ full_name, test_title, subject, score, total_marks, perce
 }
 
 /**
+ * Result Notification Email — FAIL variant
+ * Same data as resultEmail but with different preview text and emphasis on retry encouragement.
+ */
+function resultFailEmail({ full_name, test_title, subject, score, total_marks, percentage,
+                            grade, pass_mark, time_spent_secs, attempt_number, reviewUrl }) {
+  // Reuse the same template as resultEmail with passed=false
+  return resultEmail({
+    full_name, test_title, subject, score, total_marks, percentage,
+    grade, passed: false, pass_mark, time_spent_secs, attempt_number, reviewUrl,
+  });
+}
+
+/**
  * Bulk / Announcement Email
  */
 function announcementEmail({ recipient_name, subject_line, message_html, cta_text, cta_url, category = 'info' }) {
@@ -405,6 +418,7 @@ module.exports = {
   passwordResetEmail,
   examNotificationEmail,
   resultEmail,
+  resultFailEmail,
   announcementEmail,
   passwordChangedEmail,
   accountBlockedEmail,

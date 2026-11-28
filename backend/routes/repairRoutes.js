@@ -13,14 +13,19 @@ const router  = require('express').Router();
 const ctrl    = require('../controllers/repairController');
 const protect = require('../middleware/authMiddleware');
 const role    = require('../middleware/roleMiddleware');
+const { aiLimiter } = require('../middleware/rateLimiter');
 const {
   validateCreateRepairService,
   validateBookRepair,
+  validateAiTroubleshoot,
   validateUpdateRepairStatus,
 } = require('../utils/validators');
 
 // All repair routes require authentication
 router.use(protect);
+
+// ── AI Troubleshooter ───────────────────────────────────────────────────────
+router.post('/ai-troubleshoot', aiLimiter, validateAiTroubleshoot, ctrl.aiTroubleshoot);
 
 // ── Service Catalog ─────────────────────────────────────────────────────────
 router.post('/services', role('admin', 'superadmin'), validateCreateRepairService, ctrl.createService);

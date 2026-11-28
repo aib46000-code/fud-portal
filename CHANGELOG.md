@@ -5,7 +5,42 @@ All notable changes to the FUD Portal Enterprise project will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v1.1.6 — FUD Portal for Ahmaditech
+## v1.1.8 — Security & Bug Fix Release
+
+### Security Fixes (Critical)
+
+- **Arbitrary File Read via sendComposed** (`emailController.js`): The `sendComposed` endpoint accepted client-supplied filesystem paths in attachment objects. An attacker could read any server file (e.g., `/etc/passwd`, `.env`) and have its contents emailed via Brevo. **Fixed** — client-supplied `path` and `content` fields are now completely stripped; only server-managed upload references are accepted.
+- **Server Path & Base64 Exposure** (`emailController.js`): The `uploadAttachment` response returned the full server filesystem path and base64-encoded file content. **Fixed** — only safe metadata (`filename`, `size`, `mimetype`, `url`) is returned.
+- **Public Email Attachments** (`server.js`): All uploaded files, including private email attachments, were served publicly via `/uploads/` without authentication. **Fixed** — `/uploads/email/` now requires JWT authentication.
+- **Client-Supplied AI Assessment Trust** (`repairController.js`): The `bookRepair` endpoint accepted `ai_assessment`, `ai_possible_causes`, `ai_recommended_action`, and `ai_urgency` from the browser. Users could fabricate urgency levels and assessment text. **Fixed** — AI fields are now generated server-side via `repairAiService.analyzePhoneProblem()`.
+
+### Bug Fixes
+
+- **EmailMessage.list() isStarred filter**: `isStarred: false` always generated `is_starred = 1` instead of `is_starred = 0`. Fixed with parameterized query.
+- **Folder name injection**: Folder names were not validated, allowing arbitrary SQL fragments. Now validated against an allowlist.
+- **Unbounded pagination**: No max limit on page size — clients could request `limit=999999`. Now capped at 100.
+- **Attachment data leakage in list()**: API list responses included full attachment JSON (potentially with base64 content). Now returns only sanitized metadata.
+- **restoreFromTrash heuristic**: Used `sent_at IS NOT NULL` to guess the original folder. Now saves the original folder during `moveToTrash` and restores it exactly.
+- **batchUpdate ID validation**: IDs were not validated as positive integers. Now enforced.
+- **batchUpdate action validation**: No allowlist for batch actions. Now strict.
+- **getCounts inconsistency**: Badge counts did not match list() WHERE logic. Rewritten to mirror list() exactly.
+- **saveDraft required fields**: Drafts required non-empty recipient/subject/body. Now all optional.
+- **Attachment JSON parse safety**: Malformed attachment JSON could throw. Now uses safe parser.
+
+### Added
+
+- **CC/BCC support**: All 4 email providers (SMTP, Brevo, Resend, Mailgun) now pass CC and BCC recipients through to their APIs.
+- **Upload rate limiter**: Email attachment upload route (`POST /api/email/attachments`) now has rate limiting applied.
+- **`.env.example`**: Added `EMAIL_PROVIDER`, `BREVO_API_KEY`, `RESEND_API_KEY`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_RATE_LIMIT_MAX` variables.
+
+### Changed
+
+- **repairAiService.js**: Comments and logs now accurately describe the system as a "Built-in Heuristic Troubleshooting Engine" — no longer misleadingly claims external AI provider integration.
+- **validators.js**: `validateBookRepair` no longer accepts `ai_*` fields from the browser.
+
+---
+
+## v1.1.7 — Email Workspace & AI Troubleshooter
 
 ### Changed
 

@@ -70,4 +70,25 @@ const uploadLimiter = rateLimit({
   message: { success: false, message: 'Upload limit reached. Please try again later.' },
 });
 
-module.exports = { apiLimiter, authLimiter, refreshLimiter, uploadLimiter };
+// ── AI Troubleshooter Limiter ────────────────────────────────────────────────
+const aiLimiter = rateLimit({
+  windowMs,
+  max:             parseInt(process.env.AI_RATE_LIMIT_MAX || '20', 10),
+  standardHeaders: true,
+  legacyHeaders:   false,
+  keyGenerator: (req) => {
+    if (req.user && req.user.id) {
+      const isLocalhost = req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1';
+      const isNonProd = process.env.NODE_ENV !== 'production';
+      if (isLocalhost && isNonProd) {
+        const testId = req.get('x-test-suite') || req.get('x-test-run') || '';
+        if (testId) return `test_ai::${req.user.id}::${testId.slice(0, 64)}`;
+      }
+      return `ai::user_${req.user.id}`;
+    }
+    return keyGenerator(req);
+  },
+  message: { success: false, message: 'Too many AI troubleshooting requests. Please wait a few minutes before trying again.' },
+});
+
+module.exports = { apiLimiter, authLimiter, refreshLimiter, uploadLimiter, aiLimiter };

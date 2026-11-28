@@ -1,12 +1,39 @@
 'use strict';
 
 const nodemailer = require('nodemailer');
+const fs = require('fs');
 const logger = require('../utils/logger');
 const FormData = require('form-data');
 const fetchApi = (...args) => globalThis.fetch(...args); // Native fetch in Node 20
 
+/**
+ * Resolve an attachment into { filename, contentType, buffer, url }.
+ * Reads verified server-side `path` when present, or decodes base64 `content`.
+ * Throws a clear error if an attachment has no readable source.
+ */
+async function resolveAttachmentData(a) {
+  const filename = a.name || a.filename || a.originalname || 'attachment';
+  const contentType = a.mimetype || a.contentType || undefined;
+
+  if (a.path) {
+    if (!fs.existsSync(a.path)) {
+      throw new Error(`Attachment "${filename}" file not found on server`);
+    }
+    const buffer = await fs.promises.readFile(a.path);
+    return { filename, contentType, buffer, base64: buffer.toString('base64') };
+  }
+  if (a.content) {
+    const buffer = Buffer.isBuffer(a.content) ? a.content : Buffer.from(a.content, 'base64');
+    return { filename, contentType, buffer, base64: buffer.toString('base64') };
+  }
+  if (a.url && /^https?:\/\//i.test(a.url)) {
+    return { filename, contentType, url: a.url };
+  }
+  throw new Error(`Attachment "${filename}" has no valid server file reference or content`);
+}
+
 class EmailProvider {
-  async send({ from, fromName, to, subject, html, text }) {
+  async send({ from, fromName, to, cc, bcc, subject, html, text }) {
     throw new Error('Not implemented');
   }
   async verify() {
@@ -48,7 +75,8 @@ class SmtpProvider extends EmailProvider {
         port,
         secure,
         auth: { user, pass },
-        tls: { rejectUnauthorized: false },
+        // SECURITY FIX: TLS certificate verification enforced (removed rejectUnauthorized: false).
+        // Ethereal test accounts use a valid cert; real SMTP servers must use valid certs too.
         pool: true,
         maxConnections: 5,
         maxMessages: 100,
@@ -86,14 +114,29 @@ class SmtpProvider extends EmailProvider {
     return this.transporter;
   }
 
-  async send({ from, fromName, to, subject, html, text }) {
+  async send({ from, fromName, to, cc, bcc, subject, html, text, attachments }) {
     const t = await this.getTransporter();
     if (!t) {
       throw new Error('No SMTP transporter available. Set EMAIL_USER and EMAIL_PASS in your environment variables.');
     }
 
     const fromAddress = `"${fromName}" <${from}>`;
-    const info = await t.sendMail({ from: fromAddress, to, subject, html, text: text || '' });
+    const mailOpts = { from: fromAddress, to, subject, html, text: text || '' };
+
+    // CC/BCC support for SMTP
+    if (cc && cc.trim()) mailOpts.cc = cc.trim();
+    if (bcc && bcc.trim()) mailOpts.bcc = bcc.trim();
+
+    if (attachments && Array.isArray(attachments) && attachments.length > 0) {
+      const resolved = await Promise.all(attachments.map(resolveAttachmentData));
+      mailOpts.attachments = resolved.map(r => {
+        if (r.buffer) return { filename: r.filename, content: r.buffer, contentType: r.contentType };
+        if (r.url) return { filename: r.filename, path: r.url };
+        throw new Error(`SMTP provider cannot attach "${r.filename}"`);
+      });
+    }
+
+    const info = await t.sendMail(mailOpts);
     
     const previewUrl = nodemailer.getTestMessageUrl(info);
     if (previewUrl) {
@@ -143,7 +186,7 @@ class BrevoApiProvider extends EmailProvider {
     this.apiKey = process.env.BREVO_API_KEY;
   }
 
-  async send({ from, fromName, to, subject, html, text }) {
+  async send({ from, fromName, to, cc, bcc, subject, html, text, attachments }) {
     if (!this.apiKey) {
       throw new Error('BREVO_API_KEY is not set');
     }
@@ -163,16 +206,36 @@ class BrevoApiProvider extends EmailProvider {
       textContent: text || ''
     };
 
-    const res = await fetchApi('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'accept': 'application/json',
-        'api-key': this.apiKey,
-        'Authorization': `Bearer ${this.apiKey}`,
-        'content-type': 'application/json'
-      },
-      body: JSON.stringify(payload)
-    });
+    // CC/BCC support — pass through to Brevo API when provided
+    if (cc && cc.trim()) {
+      payload.cc = cc.split(',').map(e => ({ email: e.trim() })).filter(e => e.email);
+    }
+    if (bcc && bcc.trim()) {
+      payload.bcc = bcc.split(',').map(e => ({ email: e.trim() })).filter(e => e.email);
+    }
+
+    if (attachments && Array.isArray(attachments) && attachments.length > 0) {
+      const resolved = await Promise.all(attachments.map(resolveAttachmentData));
+      payload.attachment = resolved.map(r => {
+        if (r.base64) return { name: r.filename, content: r.base64 };
+        if (r.url) return { name: r.filename, url: r.url };
+        throw new Error(`Brevo provider cannot attach "${r.filename}"`);
+      });
+    }
+
+    const res = await withTimeout(
+      fetchApi('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'api-key': this.apiKey,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      }),
+      30000,
+      'Brevo API request timed out after 30s'
+    );
 
     const data = await res.json().catch(() => ({}));
 
@@ -204,29 +267,47 @@ class ResendProvider extends EmailProvider {
     this.apiKey = process.env.RESEND_API_KEY;
   }
 
-  async send({ from, fromName, to, subject, html, text }) {
+  async send({ from, fromName, to, cc, bcc, subject, html, text, attachments }) {
     if (!this.apiKey) throw new Error('RESEND_API_KEY is not set');
 
     const fromAddress = `"${fromName}" <${from}>`;
     
-    const res = await fetchApi('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        from: fromAddress,
-        to: [to],
-        subject,
-        html,
-        text: text || ''
-      })
-    });
+    const body = {
+      from: fromAddress,
+      to: [to],
+      subject,
+      html,
+      text: text || ''
+    };
 
-    const data = await res.json();
+    // CC/BCC support for Resend
+    if (cc && cc.trim()) body.cc = cc.split(',').map(e => e.trim()).filter(Boolean);
+    if (bcc && bcc.trim()) body.bcc = bcc.split(',').map(e => e.trim()).filter(Boolean);
+
+    if (attachments && Array.isArray(attachments) && attachments.length > 0) {
+      const resolved = await Promise.all(attachments.map(resolveAttachmentData));
+      body.attachments = resolved.map(r => {
+        if (!r.base64) throw new Error(`Resend provider requires file content for attachment "${r.filename}"`);
+        return { filename: r.filename, content: r.base64 };
+      });
+    }
+
+    const res = await withTimeout(
+      fetchApi('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      }),
+      30000,
+      'Resend API request timed out after 30s'
+    );
+
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(`Resend Error: ${data.message || res.statusText}`);
+      throw new Error(`Resend Error: ${data.message || res.statusText || 'Unknown error'}`);
     }
 
     return { messageId: data.id, previewUrl: null };
@@ -245,7 +326,7 @@ class MailgunProvider extends EmailProvider {
     this.domain = process.env.MAILGUN_DOMAIN;
   }
 
-  async send({ from, fromName, to, subject, html, text }) {
+  async send({ from, fromName, to, cc, bcc, subject, html, text, attachments }) {
     if (!this.apiKey || !this.domain) throw new Error('MAILGUN_API_KEY or MAILGUN_DOMAIN is not set');
 
     const fromAddress = `"${fromName}" <${from}>`;
@@ -256,15 +337,31 @@ class MailgunProvider extends EmailProvider {
     form.append('html', html);
     if (text) form.append('text', text);
 
+    // CC/BCC support for Mailgun
+    if (cc && cc.trim()) form.append('cc', cc.trim());
+    if (bcc && bcc.trim()) form.append('bcc', bcc.trim());
+
+    if (attachments && Array.isArray(attachments) && attachments.length > 0) {
+      const resolved = await Promise.all(attachments.map(resolveAttachmentData));
+      for (const r of resolved) {
+        if (!r.buffer) throw new Error(`Mailgun provider requires file content for attachment "${r.filename}"`);
+        form.append('attachment', r.buffer, { filename: r.filename, contentType: r.contentType || 'application/octet-stream' });
+      }
+    }
+
     const auth = Buffer.from(`api:${this.apiKey}`).toString('base64');
 
-    const res = await fetchApi(`https://api.mailgun.net/v3/${this.domain}/messages`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${auth}`
-      },
-      body: form
-    });
+    const res = await withTimeout(
+      fetchApi(`https://api.mailgun.net/v3/${this.domain}/messages`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`
+        },
+        body: form
+      }),
+      30000,
+      'Mailgun API request timed out after 30s'
+    );
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

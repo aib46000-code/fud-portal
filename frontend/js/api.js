@@ -196,9 +196,54 @@ const API = {
   getRepairServices:      (params={})  => API.get('/repairs/services?' + new URLSearchParams(params)),
   createRepairService:    (data)       => API.post('/repairs/services', data),
   bookRepair:             (data)       => API.post('/repairs/book', data),
+  aiTroubleshootRepair:   (data)       => API.post('/repairs/ai-troubleshoot', data),
   getMyRepairBookings:    (params={})  => API.get('/repairs/my-bookings?' + new URLSearchParams(params)),
   getAdminRepairBookings: (params={})  => API.get('/repairs/admin/all?' + new URLSearchParams(params)),
   updateRepairStatus:     (id, status) => API.put(`/repairs/${id}/status`, { status }),
+
+  // ── Email Workspace & Client Actions ─────────────────────────────────────
+  getEmailWorkspaceStats: ()           => API.get('/email/workspace/stats'),
+  getEmailMessages:       (params={})  => API.get('/email/messages?' + new URLSearchParams(params)),
+  getEmailMessage:        (id, params={}) => API.get(`/email/messages/${id}?` + new URLSearchParams(params)),
+  getEmailThread:         (id)         => API.get(`/email/messages/${id}/thread`),
+  sendComposedEmail:      (data)       => API.post('/email/send-composed', data),
+  saveEmailDraft:         (data)       => API.post('/email/drafts', data),
+  deleteEmailDraft:       (id)         => API.delete(`/email/drafts/${id}`),
+  toggleEmailStar:        (id, is_starred) => API.post(`/email/messages/${id}/star`, { is_starred }),
+  toggleEmailRead:        (id, is_read) => API.post(`/email/messages/${id}/read`, { is_read }),
+  trashEmailMessage:      (id)         => API.post(`/email/messages/${id}/trash`, {}),
+  restoreEmailMessage:    (id)         => API.post(`/email/messages/${id}/restore`, {}),
+  permanentlyDeleteEmail: (id)         => API.delete(`/email/messages/${id}/permanent`),
+  batchEmailAction:       (ids, action) => API.post('/email/messages/batch', { ids, action }),
+  uploadEmailAttachment(file) {
+    const fd = new FormData(); fd.append('file', file);
+    const token = Auth.getAccess();
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE}/email/attachments`);
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.onload = () => {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          data.success ? resolve(data) : reject(new Error(data.message || 'Attachment upload failed'));
+        } catch { reject(new Error('Upload failed')); }
+      };
+      xhr.onerror = () => reject(new Error('Network error during upload'));
+      xhr.send(fd);
+    });
+  },
+
+  // ── Admin Email Operations & Queue (Preserved) ───────────────────────────
+  getEmailStats:          ()           => API.get('/email/stats'),
+  getEmailQueue:          (params={})  => API.get('/email/queue?' + new URLSearchParams(params)),
+  sendBulkEmail:          (data)       => API.post('/email/send', data),
+  sendSingleEmail:        (data)       => API.post('/email/send-one', data),
+  sendTestEmail:          (data)       => API.post('/email/send-test', data),
+  verifyEmailSMTP:        ()           => API.get('/email/verify-smtp'),
+  processEmailQueue:      ()           => API.post('/email/process-queue', {}),
+  retryAllFailedEmails:   ()           => API.post('/email/retry-all', {}),
+  retryEmailJob:          (id)         => API.post(`/email/retry/${id}`, {}),
+  purgeSentEmails:        (params={})  => API.delete('/email/purge?' + new URLSearchParams(params)),
 };
 
 // ── Toast Notification System ─────────────────────────────────────────────────

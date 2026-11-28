@@ -257,6 +257,32 @@ const validateBookRepair = [
   body('notes')
     .optional({ nullable: true }).trim()
     .isLength({ max: 2000 }).withMessage('Notes must not exceed 2000 characters'),
+  body('problem_type')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 100 }).withMessage('Problem type must not exceed 100 characters'),
+  body('incident')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 100 }).withMessage('Incident must not exceed 100 characters'),
+  // SECURITY: ai_assessment, ai_possible_causes, ai_recommended_action, ai_urgency
+  // are intentionally NOT accepted from the browser — generated server-side only.
+];
+
+const validateAiTroubleshoot = [
+  body('problem_type')
+    .trim().notEmpty().withMessage('Problem type is required')
+    .isLength({ max: 100 }).withMessage('Problem type must not exceed 100 characters'),
+  body('phone_model')
+    .trim().notEmpty().withMessage('Phone model is required')
+    .isLength({ max: 200 }).withMessage('Phone model must not exceed 200 characters'),
+  body('description')
+    .trim().notEmpty().withMessage('Problem description is required')
+    .isLength({ max: 2000 }).withMessage('Description must not exceed 2000 characters'),
+  body('imei')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 50 }).withMessage('IMEI must not exceed 50 characters'),
+  body('incident')
+    .optional({ nullable: true }).trim()
+    .isLength({ max: 100 }).withMessage('Incident must not exceed 100 characters'),
 ];
 
 const validateUpdateRepairStatus = [
@@ -287,5 +313,6 @@ module.exports = {
   // Phone Repair
   validateCreateRepairService,
   validateBookRepair,
+  validateAiTroubleshoot,
   validateUpdateRepairStatus,
 };

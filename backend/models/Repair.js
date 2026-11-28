@@ -61,15 +61,43 @@ const RepairModel = {
   },
 
   // ── Bookings ──────────────────────────────────────────────────────────────
-  async createBooking({ userId, serviceId, phone_model, imei = null, notes = null, amount = 0, payment_status = 'pending' }) {
+  async createBooking({
+    userId,
+    serviceId,
+    phone_model,
+    imei = null,
+    problem_type = null,
+    incident = null,
+    ai_assessment = null,
+    ai_possible_causes = null,
+    ai_recommended_action = null,
+    ai_urgency = null,
+    notes = null,
+    amount = 0,
+    payment_status = 'pending'
+  }) {
+    const causesStr = Array.isArray(ai_possible_causes)
+      ? JSON.stringify(ai_possible_causes)
+      : (ai_possible_causes || null);
+
     const r = await run(`
-      INSERT INTO repair_bookings (userId, serviceId, phone_model, imei, status, notes, amount, payment_status)
-      VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      INSERT INTO repair_bookings (
+        userId, serviceId, phone_model, imei,
+        problem_type, incident, ai_assessment, ai_possible_causes, ai_recommended_action, ai_urgency,
+        status, notes, amount, payment_status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`,
       [
         userId,
         serviceId,
         phone_model.trim(),
         imei ? imei.trim() : null,
+        problem_type ? problem_type.trim() : null,
+        incident ? incident.trim() : null,
+        ai_assessment ? ai_assessment.trim() : null,
+        causesStr,
+        ai_recommended_action ? ai_recommended_action.trim() : null,
+        ai_urgency ? ai_urgency.trim() : null,
         notes ? notes.trim() : null,
         Number(amount) || 0,
         payment_status || 'pending',
