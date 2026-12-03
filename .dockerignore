@@ -1,76 +1,160 @@
 # ────────────────────────────────────────────────────────────────────────────
 # FUD Portal — .dockerignore
-# Excludes unnecessary files from the Docker build context.
-# This reduces image build time and final image size.
+# Independent Docker build-context exclusions aligned with production security.
+# Last matching rule wins: root `.env.example` is explicitly re-included.
+# No broad `*.ps1`, `*.gz`, `*.tar`, or wildcard test rules are used so
+# production CBT files and runtime/deployment assets remain intact.
 # ────────────────────────────────────────────────────────────────────────────
 
-# Dependencies (reinstalled in container)
+# Dependencies (reinstalled inside container)
 node_modules/
+**/node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Environment files (injected at runtime, never baked into image)
+# Environment & secret files (never baked into image; keep root .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
+**/.env
+**/.env.*
+!.env.example
 
-# Development / test files
-*.test.js
-*.spec.js
-e2e_tests.js
-security_audit.js
-full_audit_test.js
-website_check.js
-email_system_test.js
-media_upload_test.js
-*.ps1
-audit_report.json
-
-# Backend test / verification / evidence scripts
-backend/cbt_*.js
-backend/rc*.js
-backend/verify_*.js
-backend/test.js
-backend/test_*.js
-
-# Root query & evidence artifacts
-query*.js
-*evidence*.txt
-rc*_test.*
-
-# Migration / one-off scripts
-migrate_*.js
-create_zip.js
-check_*.js
-test_*.js
-cbt_test.ps1
-e2e_final.ps1
-
-# Local database (persisted via Docker volume)
-backend/database/*.db
-backend/database/*.db-shm
-backend/database/*.db-wal
-
-# Uploads (persisted via Docker volume)
-uploads/
-
-# Logs (persisted via Docker volume)
-logs/
-*.log
-
-# Version control
+# Version control & editor artifacts
 .git/
 .gitignore
-
-# Editor files
 .vscode/
 .idea/
+.pm2/
 *.swp
 *.swo
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Build artifacts
+# Runtime uploads, private email attachments, logs, backups, & scratch dirs
+uploads/
+**/uploads/
+private_email_uploads/
+**/private_email_uploads/
+logs/
+**/logs/
+*.log
+**/*.log
+backups/
+**/backups/
+backup_test/
+**/backup_test/
+backend/database/backup/
+test_restore_dir/
+evidence/
+**/evidence/
+scratch/
+**/scratch/
+
+# Build outputs & ZIP archives (preserve legitimate .gz/.tar app assets)
 dist/
+build/
 *.zip
+**/*.zip
+*.sql.gz
+**/*.sql.gz
+*.db.gz
+**/*.db.gz
+*.sqlite.gz
+**/*.sqlite.gz
+*.bak.gz
+**/*.bak.gz
+
+# SQLite databases & journals (root and nested)
+*.db
+**/*.db
+*.sqlite
+**/*.sqlite
+*.sqlite3
+**/*.sqlite3
+*.db-shm
+**/*.db-shm
+*.db-wal
+**/*.db-wal
+*.sqlite-shm
+**/*.sqlite-shm
+*.sqlite-wal
+**/*.sqlite-wal
+*-shm
+**/*-shm
+*-wal
+**/*-wal
+
+# Explicit audited development-only test files (preserves production CBT files)
+full_audit_test.js
+e2e_tests.js
+security_audit.js
+test_create_zip.js
+test_email_status_sync.js
+test_v118_fixes.js
+test_email_workspace.js
+test_phone_repair.js
+email_system_test.js
+media_upload_test.js
+load_test.js
+puppeteer_test.js
+test_db.js
+test_email.js
+test_health.js
+test_require.js
+test_sqlite.js
+test-sqlite.js
+test-queue.js
+test_winston.js
+test.txt
+cbt_test.ps1
+check_pages.ps1
+e2e_final.ps1
+media_test.ps1
+
+# Explicit audited packaging, audit, one-off migration, & local scratch files
+create_zip.js
+audit.js
+audit_report.json
+auth_old.js
+backup_schema.txt
+check-schema.js
+check_assets.js
+check_hash.js
+check_imports.js
+fix.js
+fix_questions.js
+fix_syntax.js
+live_email.html
+live_media.html
+live_tests.html
+migrate_cbt.js
+migrate_fix_fk.js
+optimize_html.js
+output.txt
+query2.js
+rc1_report.json
+rc1_test.txt
+rc2_questions.csv
+rc2_report.json
+rc2_upload.txt
+run_005.js
+run_006.js
+run_007.js
+sssssaaaaazzxxxxs
+submit_fix.js
+temp_api.txt
+temp_inline.js
+temp_script.js
+update_cbt_html.js
+update_cbt_js.js
+update_pdf_btn.js
+update_tests_html.js
+update_tests_js.js
+verify_hash.js
+verify_live.js
+website_check.js
+backend/database/diagnose-backups.js
+backend/database/dump_db.js
+backend/database/inspect_tests.js

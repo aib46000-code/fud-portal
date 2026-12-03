@@ -15,6 +15,7 @@
     "test": "node full_audit_test.js",
     "test:e2e": "node e2e_tests.js",
     "test:security": "node security_audit.js",
+    "test:zip": "node test_create_zip.js",
     "migrate": "node backend/database/migrate.js",
     "seed": "node backend/database/seed.js",
     "setup": "npm run migrate && npm run seed",
