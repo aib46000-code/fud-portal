@@ -143,6 +143,58 @@ function normalizeRelPath(relPath) {
 }
 
 /**
+ * Validate a raw ZIP entry name BEFORE canonicalizing, rejecting traversal,
+ * absolute/drive/UNC paths, backslash traversal, control chars, or empty names.
+ * Canonicalizes safe relative entries for duplicate and policy checks.
+ */
+function canonicalizeAndValidateZipEntry(rawEntry) {
+  if (typeof rawEntry !== 'string' || rawEntry.length === 0 || rawEntry.trim().length === 0) {
+    throw new Error(`Archive validation failed: empty or invalid ZIP entry name (${JSON.stringify(rawEntry)})`);
+  }
+
+  if (/[\x00-\x1f\x7f]/.test(rawEntry)) {
+    throw new Error(`Archive validation failed: invalid control character in ZIP entry "${rawEntry}"`);
+  }
+
+  if (rawEntry.startsWith('\\\\') || rawEntry.startsWith('//')) {
+    throw new Error(`Archive validation failed: unsafe UNC path in ZIP entry "${rawEntry}"`);
+  }
+
+  if (rawEntry.startsWith('/') || rawEntry.startsWith('\\')) {
+    throw new Error(`Archive validation failed: unsafe absolute path in ZIP entry "${rawEntry}"`);
+  }
+
+  if (/^[A-Za-z]:/.test(rawEntry)) {
+    throw new Error(`Archive validation failed: unsafe Windows drive path in ZIP entry "${rawEntry}"`);
+  }
+
+  const isDir = rawEntry.endsWith('/') || rawEntry.endsWith('\\');
+  const slashNormalized = rawEntry.replace(/\\/g, '/');
+  const rawSegments = slashNormalized.split('/');
+
+  for (const seg of rawSegments) {
+    if (seg === '..') {
+      throw new Error(`Archive validation failed: unsafe path traversal in ZIP entry "${rawEntry}"`);
+    }
+  }
+
+  const cleanSegments = [];
+  for (const seg of rawSegments) {
+    if (seg === '' || seg === '.') continue;
+    cleanSegments.push(seg);
+  }
+
+  if (cleanSegments.length === 0) {
+    throw new Error(`Archive validation failed: empty or invalid ZIP entry name (${JSON.stringify(rawEntry)})`);
+  }
+
+  return {
+    canonical: cleanSegments.join('/'),
+    isDir,
+  };
+}
+
+/**
  * Determine whether a relative path (directory or file) must be excluded.
  */
 function isExcludedRelativePath(relPath, isDirectory = false) {
@@ -343,7 +395,8 @@ function inspectAndValidateZipWithProvenTool(zipPath, options = {}) {
 
     const trimmed = String(stdout || '').trim();
     const parsed  = trimmed ? JSON.parse(trimmed) : [];
-    return Array.isArray(parsed) ? parsed.map(normalizeRelPath) : [normalizeRelPath(parsed)];
+    const rawList = Array.isArray(parsed) ? parsed : [parsed];
+    return rawList.map((entry) => (typeof entry === 'string' ? entry : String(entry ?? '')));
   }
 
   // Non-Windows: prefer Python standard-library `zipfile.testzip()` (validates CRC of every member),
@@ -365,7 +418,7 @@ function inspectAndValidateZipWithProvenTool(zipPath, options = {}) {
         maxBuffer: 20 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
       });
-      return JSON.parse(String(out || '[]').trim()).map(normalizeRelPath);
+      return JSON.parse(String(out || '[]').trim());
     } catch (err) {
       if (err && err.code === 'ENOENT') continue;
       throw err;
@@ -379,11 +432,9 @@ function inspectAndValidateZipWithProvenTool(zipPath, options = {}) {
       maxBuffer: 20 * 1024 * 1024,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return String(listOut || '')
-      .split(/\r?\n/)
-      .map(s => s.trim())
-      .filter(Boolean)
-      .map(normalizeRelPath);
+    const rawLines = String(listOut || '').split(/\r?\n/);
+    if (rawLines.length > 0 && rawLines[rawLines.length - 1] === '') rawLines.pop();
+    return rawLines;
   } catch (err) {
     if (!err || err.code !== 'ENOENT') throw err;
   }
@@ -398,8 +449,8 @@ function inspectAndValidateZipWithProvenTool(zipPath, options = {}) {
     const entries = [];
     for (const line of String(out || '').split(/\r?\n/)) {
       if (line.startsWith('Path = ')) {
-        const p = normalizeRelPath(line.slice(7).trim());
-        if (p && p !== normalizeRelPath(zipPath)) entries.push(p);
+        const rawPath = line.slice(7).replace(/\r$/, '');
+        if (rawPath !== zipPath) entries.push(rawPath);
       }
     }
     return entries;
@@ -421,26 +472,75 @@ function verifyZipArchive(zipPath, options = {}) {
     throw new Error(`Archive validation failed: archive is empty (${zipPath})`);
   }
 
-  const entries = inspectAndValidateZipWithProvenTool(zipPath, options)
-    .map(normalizeRelPath)
-    .filter(Boolean);
-
-  if (entries.length === 0) {
+  const rawEntries = inspectAndValidateZipWithProvenTool(zipPath, options);
+  if (!Array.isArray(rawEntries) || rawEntries.length === 0) {
     throw new Error('Archive validation failed: archive contains zero entries');
   }
 
-  const forbiddenFound = entries.filter((entry) => isExcludedRelativePath(entry, false));
+  const seenCanonicalPaths = new Set();
+  const seenFilePaths = new Set();
+  const requiredDirPaths = new Set();
+  const fileEntries = [];
+  const forbiddenFound = [];
+
+  for (const rawEntry of rawEntries) {
+    const { canonical, isDir } = canonicalizeAndValidateZipEntry(rawEntry);
+
+    if (seenCanonicalPaths.has(canonical)) {
+      throw new Error(`Archive validation failed: duplicate ZIP entry detected ("${canonical}")`);
+    }
+
+    const parts = canonical.split('/');
+    const parentPrefixes = [];
+    for (let i = 1; i < parts.length; i++) {
+      const parent = parts.slice(0, i).join('/');
+      if (seenFilePaths.has(parent)) {
+        throw new Error(
+          `Archive validation failed: file/directory conflict ("${parent}" is a file and cannot be used as parent directory of "${canonical}")`
+        );
+      }
+      parentPrefixes.push(parent);
+    }
+
+    if (!isDir && requiredDirPaths.has(canonical)) {
+      throw new Error(
+        `Archive validation failed: file/directory conflict ("${canonical}" is already required to be a directory)`
+      );
+    }
+
+    seenCanonicalPaths.add(canonical);
+    for (const parent of parentPrefixes) {
+      requiredDirPaths.add(parent);
+    }
+    if (isDir) {
+      requiredDirPaths.add(canonical);
+    } else {
+      seenFilePaths.add(canonical);
+      fileEntries.push(canonical);
+    }
+
+    if (isExcludedRelativePath(canonical, isDir)) {
+      forbiddenFound.push(canonical);
+    }
+  }
+
+  if (fileEntries.length === 0) {
+    throw new Error('Archive validation failed: archive contains zero file entries');
+  }
+
   if (forbiddenFound.length > 0) {
     throw new Error(`Archive validation failed: excluded path(s) found inside archive: ${forbiddenFound.slice(0, 10).join(', ')}`);
   }
 
-  const entrySet = new Set(entries);
-  const missingRequired = requiredEntries.filter((reqEntry) => !entrySet.has(normalizeRelPath(reqEntry)));
+  const missingRequired = requiredEntries.filter((reqEntry) => {
+    const { canonical } = canonicalizeAndValidateZipEntry(reqEntry);
+    return !seenFilePaths.has(canonical);
+  });
   if (missingRequired.length > 0) {
     throw new Error(`Archive validation failed: missing required entry(ies): ${missingRequired.join(', ')}`);
   }
 
-  return entries;
+  return fileEntries;
 }
 
 /**
@@ -573,6 +673,7 @@ module.exports = {
   EXCLUDED_FILENAMES_ANYWHERE,
   EXCLUDED_RELATIVE_PATHS,
   normalizeRelPath,
+  canonicalizeAndValidateZipEntry,
   isExcludedRelativePath,
   collectProjectFiles,
   verifyZipArchive,

@@ -101,6 +101,69 @@ function createArbitraryZipForNegativeTest(filesMap, destZip) {
   });
 }
 
+function createRawZipWithVerbatimEntriesForTest(entriesList, destZip) {
+  if (fs.existsSync(destZip)) fs.rmSync(destZip, { force: true });
+  if (process.platform === 'win32') {
+    const ps = [
+      '$ErrorActionPreference = "Stop"',
+      'Add-Type -AssemblyName System.IO.Compression',
+      'Add-Type -AssemblyName System.IO.Compression.FileSystem',
+      '$items = $env:FUD_TEST_ENTRIES_JSON | ConvertFrom-Json',
+      '$archive = [System.IO.Compression.ZipFile]::Open($env:FUD_TEST_ZIP, [System.IO.Compression.ZipArchiveMode]::Create)',
+      'try {',
+      '  foreach ($item in $items) {',
+      '    $entry = $archive.CreateEntry([string]$item[0])',
+      '    $stream = $entry.Open()',
+      '    try {',
+      '      $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$item[1])',
+      '      $stream.Write($bytes, 0, $bytes.Length)',
+      '    } finally {',
+      '      if ($null -ne $stream) { $stream.Dispose() }',
+      '    }',
+      '  }',
+      '} finally {',
+      '  if ($null -ne $archive) { $archive.Dispose() }',
+      '}',
+    ].join('; ');
+
+    execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      env: {
+        ...process.env,
+        FUD_TEST_ZIP: destZip,
+        FUD_TEST_ENTRIES_JSON: JSON.stringify(entriesList),
+      },
+      encoding: 'utf8',
+    });
+    return;
+  }
+
+  const py = [
+    'import json, os, zipfile',
+    'items = json.loads(os.environ["FUD_TEST_ENTRIES_JSON"])',
+    'with zipfile.ZipFile(os.environ["FUD_TEST_ZIP"], "w", compression=zipfile.ZIP_DEFLATED) as zf:',
+    '    for name, content in items:',
+    '        zf.writestr(name, content)',
+  ].join('\n');
+
+  for (const bin of ['python3', 'python']) {
+    try {
+      execFileSync(bin, ['-c', py], {
+        env: {
+          ...process.env,
+          FUD_TEST_ZIP: destZip,
+          FUD_TEST_ENTRIES_JSON: JSON.stringify(entriesList),
+        },
+        encoding: 'utf8',
+      });
+      return;
+    } catch (e) {
+      if (e && e.code === 'ENOENT') continue;
+      throw e;
+    }
+  }
+  throw new Error('No verbatim ZIP builder available in test environment');
+}
+
 (async () => {
   console.log('╔══════════════════════════════════════════════════════════════╗');
   console.log('║  FUD Portal v1.1.8 — Deployment ZIP & .dockerignore Tests   ║');
@@ -296,6 +359,277 @@ function createArbitraryZipForNegativeTest(filesMap, destZip) {
       threwNoValidator = /no supported ZIP validator/i.test(e.message);
     }
     testAssert(threwNoValidator, 'Unavailable ZIP validator fails closed cleanly');
+
+    // Verify unsafe ZIP entry names (traversal, absolute, drive, UNC, backslash traversal, empty/invalid)
+    const unsafeCases = [
+      { label: 'parent-directory traversal (../outside.txt)', entry: '../outside.txt', pattern: /path traversal/i },
+      { label: 'nested traversal (folder/../../outside.txt)', entry: 'folder/../../outside.txt', pattern: /path traversal/i },
+      { label: 'absolute Unix path (/absolute/path.txt)', entry: '/absolute/path.txt', pattern: /absolute path/i },
+      { label: 'Windows drive path (C:/outside.txt)', entry: 'C:/outside.txt', pattern: /Windows drive path/i },
+      { label: 'Windows drive backslash path (C:\\outside.txt)', entry: 'C:\\outside.txt', pattern: /Windows drive path/i },
+      { label: 'UNC backslash path (\\\\server\\share\\file.txt)', entry: '\\\\server\\share\\file.txt', pattern: /UNC path/i },
+      { label: 'UNC forward-slash path (//server/share/file.txt)', entry: '//server/share/file.txt', pattern: /UNC path/i },
+      { label: 'backslash traversal (..\\outside.txt)', entry: '..\\outside.txt', pattern: /path traversal/i },
+      { label: 'nested backslash traversal (folder\\..\\..\\outside.txt)', entry: 'folder\\..\\..\\outside.txt', pattern: /path traversal/i },
+      { label: 'mixed internal traversal (sub\\..\\safe.txt)', entry: 'sub\\..\\safe.txt', pattern: /path traversal/i },
+      { label: 'dot-only entry (.)', entry: '.', pattern: /empty or invalid/i },
+      { label: 'whitespace-only entry (   )', entry: '   ', pattern: /empty or invalid/i },
+    ];
+    for (let idx = 0; idx < unsafeCases.length; idx++) {
+      const tc = unsafeCases[idx];
+      const badZip = path.join(negDir, `unsafe-${idx}.zip`);
+      createRawZipWithVerbatimEntriesForTest([
+        ['package.json', '{}'],
+        ['backend/server.js', '// ok'],
+        [tc.entry, 'MALICIOUS'],
+      ], badZip);
+      let rejected = false;
+      let msgMatch = false;
+      try {
+        verifyZipArchive(badZip);
+      } catch (e) {
+        rejected = true;
+        msgMatch = tc.pattern.test(e.message);
+      }
+      testAssert(rejected && msgMatch, `verifyZipArchive() rejects ${tc.label}`);
+    }
+
+    for (const invalidRaw of ['', './', '.\\', 'bad\0name.txt']) {
+      let rejectedInvalid = false;
+      try {
+        verifyZipArchive(firstZipPath, {
+          customValidator: () => ['package.json', 'backend/server.js', invalidRaw],
+        });
+      } catch (e) {
+        rejectedInvalid = /empty or invalid|control character/i.test(e.message);
+      }
+      testAssert(rejectedInvalid, `verifyZipArchive() rejects invalid entry name ${JSON.stringify(invalidRaw)}`);
+    }
+
+    // Verify duplicate & equivalent-path collision detection
+    const dupCases = [
+      {
+        label: 'exact duplicate entry (package.json)',
+        entries: [
+          ['package.json', '{}'],
+          ['package.json', '{"override":true}'],
+          ['backend/server.js', '// ok'],
+        ],
+      },
+      {
+        label: 'equivalent duplicate differing by slash direction (backend/server.js vs backend\\server.js)',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['backend\\server.js', '// dup'],
+        ],
+      },
+      {
+        label: 'equivalent duplicate differing by leading ./ (package.json vs ./package.json)',
+        entries: [
+          ['package.json', '{}'],
+          ['./package.json', '{"dup":true}'],
+          ['backend/server.js', '// ok'],
+        ],
+      },
+      {
+        label: 'equivalent duplicate differing by internal /./ and backslash (frontend/js/api.js vs ./frontend\\js/./api.js)',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['frontend/js/api.js', '// 1'],
+          ['./frontend\\js/./api.js', '// 2'],
+        ],
+      },
+      {
+        label: 'directory-vs-file path collision (backend/ vs backend)',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['backend/', ''],
+          ['backend', 'conflict'],
+        ],
+      },
+    ];
+    for (let idx = 0; idx < dupCases.length; idx++) {
+      const dc = dupCases[idx];
+      const dupZip = path.join(negDir, `dup-${idx}.zip`);
+      createRawZipWithVerbatimEntriesForTest(dc.entries, dupZip);
+      let dupRejected = false;
+      try {
+        verifyZipArchive(dupZip);
+      } catch (e) {
+        dupRejected = /duplicate ZIP entry/i.test(e.message);
+      }
+      testAssert(dupRejected, `verifyZipArchive() rejects ${dc.label}`);
+    }
+
+    // Directory entry named like required file must not satisfy requiredEntries
+    const dirSpoofZip = path.join(negDir, 'dir-spoof.zip');
+    createRawZipWithVerbatimEntriesForTest([
+      ['package.json/', ''],
+      ['backend/server.js', '// ok'],
+    ], dirSpoofZip);
+    let spoofRejected = false;
+    try {
+      verifyZipArchive(dirSpoofZip);
+    } catch (e) {
+      spoofRejected = /missing required/i.test(e.message);
+    }
+    testAssert(spoofRejected, 'Directory entry "package.json/" does not satisfy required file "package.json"');
+
+    // Verify file/directory prefix conflicts (both entry orderings)
+    const prefixConflictCases = [
+      {
+        label: 'file "backend" before nested "backend/server.js"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend', 'file-conflict'],
+          ['backend/server.js', '// ok'],
+        ],
+      },
+      {
+        label: 'nested "backend/server.js" before file "backend"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['backend', 'file-conflict'],
+        ],
+      },
+      {
+        label: 'file "package.json" before nested "package.json/metadata.txt"',
+        entries: [
+          ['package.json', '{}'],
+          ['package.json/metadata.txt', 'nested'],
+          ['backend/server.js', '// ok'],
+        ],
+      },
+      {
+        label: 'nested "package.json/metadata.txt" before file "package.json"',
+        entries: [
+          ['package.json/metadata.txt', 'nested'],
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+        ],
+      },
+      {
+        label: 'file "a/b" before nested "a/b/c.txt"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['a/b', 'file-conflict'],
+          ['a/b/c.txt', 'nested'],
+        ],
+      },
+      {
+        label: 'nested "a/b/c.txt" before file "a/b"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['a/b/c.txt', 'nested'],
+          ['a/b', 'file-conflict'],
+        ],
+      },
+      {
+        label: 'canonicalized backslash file "a\\b" before "a/b/c.txt"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['a\\b', 'file-conflict'],
+          ['a/b/c.txt', 'nested'],
+        ],
+      },
+      {
+        label: 'deep nested "x/y/z/file.txt" before ancestor file "x"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['x/y/z/file.txt', 'deep'],
+          ['x', 'ancestor-file-conflict'],
+        ],
+      },
+      {
+        label: 'file "foo/bar" before nested directory entry "foo/bar/sub/"',
+        entries: [
+          ['package.json', '{}'],
+          ['backend/server.js', '// ok'],
+          ['foo/bar', 'file-conflict'],
+          ['foo/bar/sub/', ''],
+        ],
+      },
+    ];
+    for (let idx = 0; idx < prefixConflictCases.length; idx++) {
+      const pc = prefixConflictCases[idx];
+      const conflictZip = path.join(negDir, `prefix-conflict-${idx}.zip`);
+      createRawZipWithVerbatimEntriesForTest(pc.entries, conflictZip);
+      let conflictRejected = false;
+      try {
+        verifyZipArchive(conflictZip);
+      } catch (e) {
+        conflictRejected = /file\/directory conflict/i.test(e.message);
+      }
+      testAssert(conflictRejected, `verifyZipArchive() rejects prefix conflict: ${pc.label}`);
+    }
+
+    // Positive control: legitimate distinct paths, deep nested directories, shared-prefix names, and double-dot basename
+    const distinctOkZip = path.join(negDir, 'distinct-ok.zip');
+    createRawZipWithVerbatimEntriesForTest([
+      ['package.json', '{}'],
+      ['backend/', ''],
+      ['backend/sub/', ''],
+      ['backend/sub/helper.js', '// helper'],
+      ['backend/server.js', '// ok'],
+      ['a/b/c/d.txt', 'deep-d'],
+      ['a/b/e.txt', 'sibling-e'],
+      ['a/b/', ''],
+      ['a/', ''],
+      ['a/b.txt', 'not-a-dir-prefix-conflict'],
+      ['frontend/a.js', '// a'],
+      ['frontend/b.js', '// b'],
+      ['docs/v1..v2-notes.txt', 'ok'],
+    ], distinctOkZip);
+    const verifiedDistinct = verifyZipArchive(distinctOkZip);
+    testAssert(
+      verifiedDistinct.length === 9 &&
+      verifiedDistinct.includes('backend/sub/helper.js') &&
+      verifiedDistinct.includes('a/b/c/d.txt') &&
+      verifiedDistinct.includes('a/b/e.txt') &&
+      verifiedDistinct.includes('a/b.txt') &&
+      verifiedDistinct.includes('docs/v1..v2-notes.txt') &&
+      !verifiedDistinct.includes('backend') &&
+      !verifiedDistinct.includes('a/b'),
+      'Legitimate nested directories, explicit dir entries in any order, shared-prefix siblings, and "v1..v2-notes.txt" pass verifyZipArchive()'
+    );
+
+    // Full pipeline rejects traversal-tainted ZIP before publication and cleans temp files
+    const travDist = path.join(negDir, 'trav-dist');
+    fs.mkdirSync(travDist, { recursive: true });
+    const travExisting = path.join(travDist, 'existing-release.zip');
+    fs.writeFileSync(travExisting, 'SAFE_ARCHIVE');
+    let travPipelineRejected = false;
+    try {
+      await createZip({
+        rootDir: fixtureRoot,
+        outDir:  travDist,
+        zipName: 'bad.zip',
+        quiet:   true,
+        _afterArchiveHook: async (tempZipPath) => {
+          createRawZipWithVerbatimEntriesForTest([
+            ['package.json', '{}'],
+            ['backend/server.js', '// ok'],
+            ['../outside.txt', 'escape'],
+          ], tempZipPath);
+        },
+      });
+    } catch (e) {
+      travPipelineRejected = /path traversal/i.test(e.message);
+    }
+    testAssert(
+      travPipelineRejected &&
+      fs.readdirSync(travDist).length === 1 &&
+      fs.readFileSync(travExisting, 'utf8') === 'SAFE_ARCHIVE',
+      'Full createZip() rejects Zip-Slip archive before publishing and preserves dist/'
+    );
 
     // Verify full pipeline failure leaves dist pre-existing archive untouched and cleans os.tmpdir()
     const failDist = path.join(negDir, 'dist');
