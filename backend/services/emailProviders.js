@@ -42,11 +42,109 @@ class EmailProvider {
 }
 
 function withTimeout(promise, ms, errorMessage) {
+  const controller = new AbortController();
   let timer;
   const timeoutPromise = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(errorMessage)), ms);
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(errorMessage));
+    }, ms);
   });
-  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+  return {
+    promise: Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer)),
+    controller
+  };
+}
+
+/**
+ * Convenience wrapper: returns just the promise (backward-compatible for SMTP verify etc.)
+ * For fetch calls, use fetchWithTimeout() instead to get AbortController signal.
+ */
+function withTimeoutSimple(promise, ms, errorMessage) {
+  return withTimeout(promise, ms, errorMessage).promise;
+}
+
+/**
+ * Fetch with proper abort-on-timeout covering the complete HTTP operation
+ * (both response headers and full response body consumption).
+ */
+async function fetchWithTimeout(url, options, ms, errorMessage) {
+  if (options && options.signal && options.signal.aborted) {
+    const reason = options.signal.reason;
+    if (reason instanceof Error) {
+      throw reason;
+    }
+    const err = new Error(typeof reason === 'string' && reason ? reason : 'The operation was aborted');
+    err.name = 'AbortError';
+    if (reason !== undefined) err.cause = reason;
+    throw err;
+  }
+
+  const controller = new AbortController();
+  const signal = controller.signal;
+
+  let onExternalAbort = null;
+  if (options && options.signal && typeof options.signal.addEventListener === 'function') {
+    onExternalAbort = () => controller.abort(options.signal.reason);
+    options.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+
+  // Merge abort signal into fetch options without mutating caller options
+  const fetchOpts = { ...(options || {}), signal };
+
+  let timer;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(errorMessage));
+      controller.abort();
+    }, ms);
+  });
+  timeoutPromise.catch(() => {});
+
+  try {
+    let fetchPromise;
+    try {
+      fetchPromise = Promise.resolve(fetchApi(url, fetchOpts));
+    } catch (syncErr) {
+      fetchPromise = Promise.reject(syncErr);
+    }
+    fetchPromise.catch(() => {});
+
+    const res = await Promise.race([fetchPromise, timeoutPromise]);
+    if (!res) return res;
+
+    const consumePromise = (async () => {
+      let rawText = '';
+      let parsedJson;
+      let hasParsedJson = false;
+
+      if (typeof res.text === 'function') {
+        const textVal = await res.text();
+        rawText = typeof textVal === 'string' ? textVal : (textVal == null ? '' : String(textVal));
+      } else if (typeof res.json === 'function') {
+        parsedJson = await res.json();
+        hasParsedJson = true;
+        rawText = parsedJson === undefined ? '' : JSON.stringify(parsedJson);
+      }
+
+      return {
+        ok: res.ok,
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+        text: async () => rawText,
+        json: async () => (hasParsedJson ? parsedJson : JSON.parse(rawText)),
+      };
+    })();
+    consumePromise.catch(() => {});
+
+    return await Promise.race([consumePromise, timeoutPromise]);
+  } finally {
+    clearTimeout(timer);
+    if (onExternalAbort && options && options.signal) {
+      options.signal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }
 
 class SmtpProvider extends EmailProvider {
@@ -160,11 +258,11 @@ class SmtpProvider extends EmailProvider {
       logger.info(`[SMTP] Verifying connection to ${hostInfo}:${portInfo} (user: ${userInfo})...`);
 
       try {
-        await withTimeout(t.verify(), 15000, `SMTP verify timeout after 15000ms (${hostInfo}:${portInfo})`);
+        await withTimeoutSimple(t.verify(), 15000, `SMTP verify timeout after 15000ms (${hostInfo}:${portInfo})`);
       } catch (firstErr) {
         logger.warn(`[SMTP] Initial verification attempt failed (${firstErr.message}). Retrying in 1.5s...`);
         await new Promise(r => setTimeout(r, 1500));
-        await withTimeout(t.verify(), 15000, `SMTP verify timeout after 15000ms (${hostInfo}:${portInfo})`);
+        await withTimeoutSimple(t.verify(), 15000, `SMTP verify timeout after 15000ms (${hostInfo}:${portInfo})`);
       }
 
       logger.info(`[SMTP] ✓ Verification successful for ${userInfo} via ${hostInfo}:${portInfo}`);
@@ -223,8 +321,9 @@ class BrevoApiProvider extends EmailProvider {
       });
     }
 
-    const res = await withTimeout(
-      fetchApi('https://api.brevo.com/v3/smtp/email', {
+    const res = await fetchWithTimeout(
+      'https://api.brevo.com/v3/smtp/email',
+      {
         method: 'POST',
         headers: {
           'accept': 'application/json',
@@ -232,7 +331,7 @@ class BrevoApiProvider extends EmailProvider {
           'content-type': 'application/json'
         },
         body: JSON.stringify(payload)
-      }),
+      },
       30000,
       'Brevo API request timed out after 30s'
     );
@@ -292,15 +391,16 @@ class ResendProvider extends EmailProvider {
       });
     }
 
-    const res = await withTimeout(
-      fetchApi('https://api.resend.com/emails', {
+    const res = await fetchWithTimeout(
+      'https://api.resend.com/emails',
+      {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
-      }),
+      },
       30000,
       'Resend API request timed out after 30s'
     );
@@ -351,14 +451,15 @@ class MailgunProvider extends EmailProvider {
 
     const auth = Buffer.from(`api:${this.apiKey}`).toString('base64');
 
-    const res = await withTimeout(
-      fetchApi(`https://api.mailgun.net/v3/${this.domain}/messages`, {
+    const res = await fetchWithTimeout(
+      `https://api.mailgun.net/v3/${this.domain}/messages`,
+      {
         method: 'POST',
         headers: {
           'Authorization': `Basic ${auth}`
         },
         body: form
-      }),
+      },
       30000,
       'Mailgun API request timed out after 30s'
     );
@@ -415,5 +516,6 @@ module.exports = {
   BrevoProvider,
   SmtpProvider,
   ResendProvider,
-  MailgunProvider
+  MailgunProvider,
+  fetchWithTimeout
 };
