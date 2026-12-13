@@ -54,19 +54,78 @@ exports.deleteBankQuestion = async (req, res, next) => {
   } catch(e) { next(e); }
 };
 
+// ── Spreadsheet safety limits ────────────────────────────────────
+const XLSX_MAX_FILE_SIZE   = 10 * 1024 * 1024; // 10 MB
+const XLSX_MAX_ROWS        = 10000;
+const XLSX_MAX_SHEETS      = 10;
+
+// XLSX/XLS magic bytes: PK (ZIP/XLSX) or 0xD0CF (OLE2/XLS)
+function isValidSpreadsheetSignature(buffer) {
+  if (!buffer || buffer.length < 4) return false;
+  // XLSX (ZIP): starts with PK\x03\x04
+  if (buffer[0] === 0x50 && buffer[1] === 0x4B && buffer[2] === 0x03 && buffer[3] === 0x04) return true;
+  // XLS (OLE2): starts with 0xD0CF11E0
+  if (buffer[0] === 0xD0 && buffer[1] === 0xCF && buffer[2] === 0x11 && buffer[3] === 0xE0) return true;
+  return false;
+}
+
 exports.importQuestions = async (req, res, next) => {
   try {
     const { subjectId } = req.params;
     if(!req.file) {
       return R.error(res, 'No file uploaded', 400);
     }
+
+    // FIX: Validate file size
+    if (req.file.buffer.length > XLSX_MAX_FILE_SIZE) {
+      return R.error(res, `File too large. Maximum allowed size is ${XLSX_MAX_FILE_SIZE / 1024 / 1024} MB`, 400);
+    }
+
+    // FIX: Validate file signature (magic bytes)
+    if (!isValidSpreadsheetSignature(req.file.buffer)) {
+      return R.error(res, 'Invalid file format. Please upload a valid .xlsx or .xls spreadsheet', 400);
+    }
     
     const subject = await get('SELECT id FROM subjects WHERE id=?', [subjectId]);
     if(!subject) return R.error(res, 'Subject not found', 404);
     
-    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0];
-    const rows = xlsx.utils.sheet_to_json(workbook.Sheets[sheetName]);
+    let workbookMeta;
+    try {
+      workbookMeta = xlsx.read(req.file.buffer, { type: 'buffer', bookSheets: true });
+    } catch (parseErr) {
+      return R.error(res, 'Failed to parse spreadsheet file. The file may be corrupted or in an unsupported format', 400);
+    }
+
+    const sheetNames = Array.isArray(workbookMeta && workbookMeta.SheetNames)
+      ? workbookMeta.SheetNames
+      : [];
+
+    // FIX: Limit number of worksheets before parsing worksheet contents
+    if (sheetNames.length > XLSX_MAX_SHEETS) {
+      return R.error(res, `Spreadsheet has too many worksheets (${sheetNames.length}). Maximum allowed: ${XLSX_MAX_SHEETS}`, 400);
+    }
+
+    let rows = [];
+    if (sheetNames.length > 0) {
+      let workbook;
+      try {
+        workbook = xlsx.read(req.file.buffer, {
+          type: 'buffer',
+          sheets: 0,
+          sheetRows: XLSX_MAX_ROWS + 2,
+        });
+      } catch (parseErr) {
+        return R.error(res, 'Failed to parse spreadsheet file. The file may be corrupted or in an unsupported format', 400);
+      }
+
+      const sheetName = (workbook.SheetNames && workbook.SheetNames[0]) || sheetNames[0];
+      rows = xlsx.utils.sheet_to_json(workbook.Sheets ? workbook.Sheets[sheetName] : undefined);
+    }
+
+    // FIX: Limit number of rows
+    if (rows.length > XLSX_MAX_ROWS) {
+      return R.error(res, `Spreadsheet has too many rows (${rows.length}). Maximum allowed: ${XLSX_MAX_ROWS}`, 400);
+    }
     
     let imported = 0, duplicate = 0, invalid = 0;
     const errors = [];

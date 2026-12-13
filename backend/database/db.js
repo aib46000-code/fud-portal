@@ -556,6 +556,7 @@ const SCHEMA_SQL = `
     has_attachments INTEGER NOT NULL DEFAULT 0,
     attachments     TEXT DEFAULT '[]',
     reply_to_id     INTEGER,
+    queue_id        INTEGER,
     scheduled_at    TEXT,
     sent_at         TEXT,
     received_at     TEXT,
@@ -734,6 +735,13 @@ const COLUMN_MIGRATIONS = [
 
   // Email messages: dedicated original_folder column (v1.1.8) — replaces misuse of scheduled_at for trash restore
   { table: 'email_messages', column: 'original_folder', sql: `ALTER TABLE email_messages ADD COLUMN original_folder TEXT` },
+  // Email messages: nullable queue_id for exact email_queue job synchronization
+  {
+    table: 'email_messages',
+    column: 'queue_id',
+    sql: `ALTER TABLE email_messages ADD COLUMN queue_id INTEGER`,
+    indexSql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_email_msg_queue_id ON email_messages(queue_id) WHERE queue_id IS NOT NULL`,
+  },
 ];
 
 async function runColumnMigrations() {
@@ -743,6 +751,9 @@ async function runColumnMigrations() {
     if (!exists) {
       await run(m.sql);
       logger.info(`[DB] Added column: ${m.table}.${m.column}`);
+    }
+    if (m.indexSql) {
+      await run(m.indexSql);
     }
   }
 }

@@ -82,7 +82,20 @@ const EmailQueue = {
       LIMIT  ?`, [limit]);
   },
 
-  // ── Mark as sending ─────────────────────────────────────────────
+  // ── Atomically claim a job for sending ──────────────────────────
+  // Returns true if this worker successfully claimed the job, false otherwise.
+  // Uses UPDATE ... WHERE status='pending' so only one worker can claim it.
+  async claimJob(id) {
+    const result = await run(
+      `UPDATE email_queue
+       SET    status='sending', updated_at=datetime('now')
+       WHERE  id=? AND status='pending'`,
+      [id]
+    );
+    return result.changes > 0;
+  },
+
+  // ── Mark as sending (kept for backward compatibility) ───────────
   async markSending(id) {
     return run(`UPDATE email_queue SET status='sending', updated_at=datetime('now') WHERE id=?`, [id]);
   },

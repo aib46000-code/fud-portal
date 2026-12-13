@@ -508,7 +508,7 @@ exports.sendComposed = async (req, res, next) => {
         folder: 'sent', status: 'queued', isRead: 1,
         hasAttachments: sanitizedAttachments.length > 0 ? 1 : 0,
         attachments: sanitizedAttachments,
-        replyToId: reply_to_id, sentAt: new Date().toISOString(),
+        replyToId: reply_to_id, queueId, sentAt: new Date().toISOString(),
       });
 
       if (draft_id) await EmailMessage.permanentDelete(+draft_id, userId);

@@ -77,10 +77,19 @@ async function processQueue() {
     for (const job of due) {
       logger.info(`[EmailWorker] Processing job #${job.id} (to: ${job.to_address}, type: ${job.type || 'general'}, attempt: ${(job.retry_count || 0) + 1}/${job.max_retries || 5})`);
 
+      // FIX: Atomic claim — only proceed if this worker successfully claimed the job.
+      // Prevents duplicate sends when multiple workers/replicas poll simultaneously.
+      let claimed = false;
       try {
-        await EmailQueue.markSending(job.id);
-      } catch (markSendingErr) {
-        logger.error(`[EmailWorker] Warning: Failed to mark job #${job.id} as sending: ${markSendingErr.message}`);
+        claimed = await EmailQueue.claimJob(job.id);
+      } catch (claimErr) {
+        logger.error(`[EmailWorker] Failed to claim job #${job.id}: ${claimErr.message}`);
+        continue;
+      }
+
+      if (!claimed) {
+        logger.info(`[EmailWorker] Job #${job.id} already claimed by another worker, skipping.`);
+        continue;
       }
 
       try {
@@ -97,11 +106,38 @@ async function processQueue() {
         });
         await EmailQueue.markSent(job.id, result?.messageId);
         logger.info(`[EmailWorker] ✓ Successfully sent job #${job.id} to ${job.to_address} (messageId: ${result?.messageId || 'n/a'})`);
+
+        // FIX: Sync email_messages status using exact queue_id match
+        try {
+          const { run: dbRun } = require('../database/db');
+          await dbRun(
+            `UPDATE email_messages SET status='sent', updated_at=datetime('now')
+             WHERE queue_id = ?`,
+            [job.id]
+          );
+        } catch (syncErr) {
+          logger.warn(`[EmailWorker] Could not sync message status for job #${job.id}: ${syncErr.message}`);
+        }
       } catch (sendErr) {
         logger.error(`[EmailWorker] ✗ Failed to send job #${job.id} to ${job.to_address}: ${sendErr.message}`);
         try {
           await EmailQueue.markFailed(job.id, sendErr.message);
           logger.info(`[EmailWorker] Scheduled retry/failure for job #${job.id} via EmailQueue.markFailed.`);
+
+          // FIX: If permanently failed (exhausted retries), sync email_messages status using exact queue_id
+          const updatedJob = await EmailQueue.findById(job.id);
+          if (updatedJob && updatedJob.status === 'failed') {
+            try {
+              const { run: dbRun } = require('../database/db');
+              await dbRun(
+                `UPDATE email_messages SET status='failed', updated_at=datetime('now')
+                 WHERE queue_id = ?`,
+                [job.id]
+              );
+            } catch (syncErr) {
+              logger.warn(`[EmailWorker] Could not sync failed status for job #${job.id}: ${syncErr.message}`);
+            }
+          }
         } catch (markFailedErr) {
           logger.error(`[EmailWorker] Critical: Failed to update retry status for job #${job.id}: ${markFailedErr.message}`);
         }

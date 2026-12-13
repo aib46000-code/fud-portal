@@ -95,6 +95,7 @@ const EmailMessage = {
     hasAttachments = 0,
     attachments  = [],
     replyToId    = null,
+    queueId      = null,
     scheduledAt  = null,
     sentAt       = null,
     receivedAt   = null,
@@ -113,13 +114,13 @@ const EmailMessage = {
         user_id, thread_id, message_id, from_address, from_name,
         to_address, cc, bcc, subject, html_body, text_body,
         folder, status, is_read, is_starred, is_archived, is_deleted,
-        has_attachments, attachments, reply_to_id, scheduled_at,
+        has_attachments, attachments, reply_to_id, queue_id, scheduled_at,
         sent_at, received_at, created_at, updated_at
       ) VALUES (
         ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?, ?, ?, ?,
-        ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
         ?, ?, datetime('now'), datetime('now')
       )
     `, [
@@ -127,7 +128,7 @@ const EmailMessage = {
       toAddress, cc, bcc, subject, htmlBody, textBody,
       folder, status,
       isRead ? 1 : 0, isStarred ? 1 : 0, isArchived ? 1 : 0, isDeleted ? 1 : 0,
-      hasAttachments ? 1 : 0, attachJson, replyToId, scheduledAt,
+      hasAttachments ? 1 : 0, attachJson, replyToId, queueId, scheduledAt,
       sentAt,
       receivedAt || (folder === 'inbox' ? new Date().toISOString() : null),
     ]);
